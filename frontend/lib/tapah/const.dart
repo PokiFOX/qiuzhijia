@@ -29,6 +29,8 @@ String url_export = "export_excel";
 String url_import_mbti = "import_mbti_excel";
 String url_export_mbti = "export_mbti_excel";
 String url_query_dbti_appointments = "query_dbti_appointments";
+String url_query_dbti_notify_emails = "query_dbti_notify_emails";
+String url_set_dbti_notify_emails = "set_dbti_notify_emails";
 
 var options = Options(
 	contentType: "application/json",

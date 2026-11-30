@@ -49,6 +49,124 @@ class DbtiAppointmentsState extends State<DbtiAppointmentsWidget> {
 		}
 	}
 
+	Future<void> _openMailSettings() async {
+		final controller = TextEditingController();
+		var loading = true;
+		String? loadError;
+
+		try {
+			final emails = await tapah.RequestQueryDbtiNotifyEmails();
+			controller.text = emails.join('\n');
+		} catch (e) {
+			loadError = e.toString();
+		} finally {
+			loading = false;
+		}
+
+		if (!mounted) return;
+
+		await showDialog<void>(
+			context: context,
+			builder: (ctx) {
+				var saving = false;
+				return StatefulBuilder(
+					builder: (context, setLocal) {
+						return AlertDialog(
+							title: const Text('通知邮件设置'),
+							content: SizedBox(
+								width: 420,
+								child: Column(
+									mainAxisSize: MainAxisSize.min,
+									crossAxisAlignment: CrossAxisAlignment.stretch,
+									children: [
+										const Text(
+											'每行一个邮箱，或用逗号分隔。有新 DBTI 预约时发送到这些地址。',
+											style: TextStyle(fontSize: 13, height: 1.4),
+										),
+										const SizedBox(height: 12),
+										if (loading)
+											const Padding(
+												padding: EdgeInsets.symmetric(vertical: 24),
+												child: Center(child: CircularProgressIndicator()),
+											)
+										else ...[
+											if (loadError != null)
+												Padding(
+													padding: const EdgeInsets.only(bottom: 8),
+													child: Text(
+														loadError!,
+														style: const TextStyle(color: Colors.red, fontSize: 12),
+													),
+												),
+											TextField(
+												controller: controller,
+												maxLines: 8,
+												decoration: const InputDecoration(
+													border: OutlineInputBorder(),
+													hintText: 'weiwei@example.com',
+												),
+											),
+										],
+									],
+								),
+							),
+							actions: [
+								TextButton(
+									onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+									child: const Text('取消'),
+								),
+								TextButton(
+									onPressed: (saving || loading)
+											? null
+											: () async {
+													final raw = controller.text.trim();
+													final parts = raw
+															.split(RegExp(r'[,，;\s\n]+'))
+															.map((e) => e.trim())
+															.where((e) => e.isNotEmpty)
+															.toList();
+													if (parts.isEmpty) {
+														ScaffoldMessenger.of(context).showSnackBar(
+															const SnackBar(content: Text('请至少填写一个邮箱')),
+														);
+														return;
+													}
+													setLocal(() => saving = true);
+													try {
+														await tapah.RequestSetDbtiNotifyEmails(parts);
+														if (ctx.mounted) Navigator.of(ctx).pop();
+														if (mounted) {
+															ScaffoldMessenger.of(context).showSnackBar(
+																const SnackBar(content: Text('已保存')),
+															);
+														}
+													} catch (e) {
+														setLocal(() => saving = false);
+														if (ctx.mounted) {
+															ScaffoldMessenger.of(context).showSnackBar(
+																SnackBar(content: Text(e.toString())),
+															);
+														}
+													}
+												},
+									child: saving
+											? const SizedBox(
+													width: 18,
+													height: 18,
+													child: CircularProgressIndicator(strokeWidth: 2),
+												)
+											: const Text('保存'),
+								),
+							],
+						);
+					},
+				);
+			},
+		);
+
+		controller.dispose();
+	}
+
 	String _diff(dynamic d) {
 		if (d is List) {
 			return d.map((e) => e.toString()).join('、');
@@ -62,6 +180,11 @@ class DbtiAppointmentsState extends State<DbtiAppointmentsWidget> {
 			appBar: AppBar(
 				title: const Text('DBTI 预约列表'),
 				actions: [
+					IconButton(
+						icon: const Icon(Icons.settings),
+						tooltip: '通知邮件',
+						onPressed: _loading ? null : _openMailSettings,
+					),
 					IconButton(
 						icon: const Icon(Icons.refresh),
 						onPressed: _loading ? null : _load,

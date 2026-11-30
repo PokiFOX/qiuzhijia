@@ -30,8 +30,8 @@
 					<text v-if="enterprise.englishname" class="enterprise-english-name">
 						{{ enterprise.englishname }}
 					</text>
-					<view v-if="enterprise.tags && enterprise.tags.length > 0" class="tags-row">
-						<view class="tag-badge" v-for="(tag, tIdx) in enterprise.tags" :key="tIdx">
+					<view v-if="enterpriseDisplayTags(enterprise).length > 0" class="tags-row">
+						<view class="tag-badge" v-for="(tag, tIdx) in enterpriseDisplayTags(enterprise)" :key="tIdx">
 							<text class="tag-text">{{ tag }}</text>
 						</view>
 					</view>
@@ -63,7 +63,7 @@ import { ref, computed } from "vue";
 import { onLoad, onReachBottom } from "@dcloudio/uni-app";
 
 import { zonelist, enterpriselist } from "../../../tapah/data";
-import { parseimage, parseEnterpriseIcon, navigator } from "../../../tapah/function";
+import { enterpriseDisplayTags, parseimage, parseEnterpriseIcon, navigator } from "../../../tapah/function";
 import { RequestEnterpriseList } from "../../../tapah/request";
 
 const zone = ref(0);

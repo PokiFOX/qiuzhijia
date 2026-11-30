@@ -7,8 +7,8 @@
 		<view class="info-col">
 			<text class="enterprise-name">{{ enterprise.name || "" }}</text>
 			<text v-if="enterprise.englishname" class="enterprise-english-name">{{ enterprise.englishname }}</text>
-			<view v-if="enterprise.tags && enterprise.tags.length > 0" class="tags-row">
-				<view class="tag-badge" v-for="(tag, tIdx) in enterprise.tags" :key="tIdx">
+			<view v-if="displayTags.length > 0" class="tags-row">
+				<view class="tag-badge" v-for="(tag, tIdx) in displayTags" :key="tIdx">
 					<text class="tag-text">{{ tag }}</text>
 				</view>
 			</view>
@@ -21,14 +21,18 @@
 </template>
 
 <script setup lang="ts">
-import { parseimage, parseEnterpriseIcon } from "../tapah/function";
+import { computed } from "vue";
+
+import { enterpriseDisplayTags, parseimage, parseEnterpriseIcon } from "../tapah/function";
 import type { Enterprise } from "../tapah/class";
 
-defineProps<{
+const props = defineProps<{
 	enterprise: Enterprise;
 	compact?: boolean;
 	selected?: boolean;
 }>();
+
+const displayTags = computed(() => enterpriseDisplayTags(props.enterprise));
 
 const emit = defineEmits<{
 	tap: [];

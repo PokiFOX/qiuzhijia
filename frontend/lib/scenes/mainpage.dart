@@ -216,7 +216,7 @@ class MainPageState extends State<MainPageWidget> {
 							onTap: () {
 								Navigator.of(context).pushNamed('/import_mbti');
 							},
-							child: const Text("MBTI 配置", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
+							child: const Text("DBTI 配置", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
 						),
 					],
 				),

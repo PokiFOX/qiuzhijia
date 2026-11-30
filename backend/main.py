@@ -21,6 +21,7 @@ from tapah import const
 from tapah import data
 from tapah import function
 from tapah import chatai
+from tapah import mail
 from tapah.struct import Linq, Zone, Level, Sector, Field, Enterprise, Case, User, Question
 
 @asynccontextmanager
@@ -1618,6 +1619,17 @@ async def submit_dbti_appointment(req: Request):
 		})
 	cursor.close()
 	data.mysql_pool.release(conn)
+	asyncio.create_task(asyncio.to_thread(
+		mail.send_dbti_appointment_notification,
+		phone = phone,
+		mbti_type = mbti_type,
+		recommended_jobs = recommended_jobs,
+		target_direction = target_direction,
+		current_stage = current_stage,
+		difficulties = difficulties,
+		contact_time = contact_time,
+		lead_level = lead_level,
+	))
 	return JSONResponse(content = {
 		"code": 0,
 		"status": "success",
@@ -1713,6 +1725,56 @@ async def query_dbti_appointments(req: Request):
 			"total": total,
 			"limit": limit,
 			"offset": offset,
+		},
+	})
+
+@app.post("/query_dbti_notify_emails")
+@app.post("/api/query_dbti_notify_emails")
+async def query_dbti_notify_emails(req: Request):
+	try:
+		emails = mail.get_dbti_notify_emails()
+	except Exception as e:
+		print("query_dbti_notify_emails failed:", e, flush = True)
+		return JSONResponse(content = {
+			"code": -1,
+			"status": str(e),
+		})
+	return JSONResponse(content = {
+		"code": 0,
+		"status": "success",
+		"data": {
+			"emails": emails,
+		},
+	})
+
+@app.post("/set_dbti_notify_emails")
+@app.post("/api/set_dbti_notify_emails")
+async def set_dbti_notify_emails(req: Request):
+	try:
+		body = await req.json()
+	except:
+		body = {}
+	if not isinstance(body, dict):
+		body = {}
+	raw = body.get("emails", body.get("notifyEmails", []))
+	try:
+		emails = mail.set_dbti_notify_emails(raw)
+	except ValueError as e:
+		return JSONResponse(content = {
+			"code": -1,
+			"status": str(e),
+		})
+	except Exception as e:
+		print("set_dbti_notify_emails failed:", e, flush = True)
+		return JSONResponse(content = {
+			"code": -1,
+			"status": str(e),
+		})
+	return JSONResponse(content = {
+		"code": 0,
+		"status": "success",
+		"data": {
+			"emails": emails,
 		},
 	})
 

@@ -43,7 +43,7 @@ class ImportMbtiState extends State<ImportMbtiWidget> {
 	Widget build(BuildContext context) {
 		return Scaffold(
 			appBar: AppBar(
-				title: const Text('MBTI 配置'),
+				title: const Text('DBTI 配置'),
 			),
 			body: Column(
 				mainAxisAlignment: MainAxisAlignment.start,

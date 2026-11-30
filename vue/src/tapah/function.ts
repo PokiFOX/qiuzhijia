@@ -1,7 +1,7 @@
 import { url_mpid } from "./const";
 import { urlheader, backendHost, backendPort } from "./reserved";
 import { SceneID, EventType } from "./enum";
-import { EventManager } from "./class";
+import { Enterprise, EventManager } from "./class";
 
 let cachedPixelRatio: number | null = null;
 
@@ -255,4 +255,14 @@ export function getWechatNavMetrics(): WechatNavMetrics {
 		capsuleHeight: capsuleHeight,
 		paddingHorizontal: 16,
 	};
+}
+
+/** 列表/详情标签行：在 Excel 标签后追加公司层级（央企一级/二级等） */
+export function enterpriseDisplayTags(enterprise: Pick<Enterprise, "tags" | "level">): string[] {
+	const tags = [...(enterprise.tags ?? [])];
+	const levelLabel = enterprise.level?.value?.trim();
+	if (levelLabel && !tags.includes(levelLabel)) {
+		tags.push(levelLabel);
+	}
+	return tags;
 }

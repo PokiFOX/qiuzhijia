@@ -40,9 +40,9 @@
 						</text>
 					</view>
 
-					<scroll-view v-if="enterprise.tags && enterprise.tags.length > 0" class="tags-scroll" scroll-x :show-scrollbar="false" enable-flex>
+					<scroll-view v-if="detailTags.length > 0" class="tags-scroll" scroll-x :show-scrollbar="false" enable-flex>
 						<view class="tags-row">
-							<view class="tag-badge" v-for="(tag, idx) in enterprise.tags" :key="idx">
+							<view class="tag-badge" v-for="(tag, idx) in detailTags" :key="idx">
 								<text class="tag-text">{{ tag }}</text>
 							</view>
 						</view>
@@ -221,7 +221,7 @@ import { onLoad } from "@dcloudio/uni-app";
 import { enterpriselist, accountinfo } from "../../tapah/data";
 import { entfenyes } from "../../tapah/option";
 import { RequestEnterpriseDetail, RequestCaseDisplay, RequestWxCode, RequestUserInfo } from "../../tapah/request";
-import { parseimage, parseEnterpriseIcon, navigator, navigatorToCase, openOfficialAccountArticle, openExternalUrl, } from "../../tapah/function";
+import { enterpriseDisplayTags, parseimage, parseEnterpriseIcon, navigator, navigatorToCase, openOfficialAccountArticle, openExternalUrl, } from "../../tapah/function";
 import type { Enterprise, Case, Article } from "../../tapah/class";
 import DetailBottomBar from "../../components/DetailBottomBar.vue";
 import CaseCard from "../../components/CaseCard.vue";
@@ -238,6 +238,7 @@ const officialAccountName = "浦浦求职家";
 
 const initialized = ref(false);
 const enterprise = ref<Enterprise | null>(null);
+const detailTags = computed(() => (enterprise.value ? enterpriseDisplayTags(enterprise.value) : []));
 const swiperIndex = ref(0);
 const fenyeindex = ref(0);
 const isBriefExpanded = ref(false);

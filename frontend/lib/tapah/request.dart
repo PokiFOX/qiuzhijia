@@ -477,6 +477,46 @@ Future<dynamic> RequestExportMbti() async {
 	return response;
 }
 
+Future<List<String>> RequestQueryDbtiNotifyEmails() async {
+	var response = await dio.post(
+		parseurl(url_query_dbti_notify_emails),
+		data: {},
+		options: options,
+	);
+	if (response.data['code'] != 0) {
+		throw Exception(response.data['status']?.toString() ?? 'Error code: ${response.data['code']}');
+	}
+	final data = response.data['data'];
+	if (data is! Map) {
+		throw Exception('响应 data 格式错误');
+	}
+	final raw = data['emails'];
+	if (raw is! List) {
+		return [];
+	}
+	return raw.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+}
+
+Future<List<String>> RequestSetDbtiNotifyEmails(List<String> emails) async {
+	var response = await dio.post(
+		parseurl(url_set_dbti_notify_emails),
+		data: {'emails': emails},
+		options: options,
+	);
+	if (response.data['code'] != 0) {
+		throw Exception(response.data['status']?.toString() ?? 'Error code: ${response.data['code']}');
+	}
+	final data = response.data['data'];
+	if (data is! Map) {
+		throw Exception('响应 data 格式错误');
+	}
+	final raw = data['emails'];
+	if (raw is! List) {
+		return emails;
+	}
+	return raw.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+}
+
 Future<Map<String, dynamic>> RequestQueryDbtiAppointments({int limit = 200, int offset = 0}) async {
 	var response = await dio.post(
 		parseurl(url_query_dbti_appointments),
