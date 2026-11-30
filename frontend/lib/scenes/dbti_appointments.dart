@@ -209,16 +209,21 @@ class DbtiAppointmentsState extends State<DbtiAppointmentsWidget> {
 											crossAxisAlignment: CrossAxisAlignment.stretch,
 											children: [
 												Padding(
-													padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+													padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
 													child: Text(
 														'共 $_total 条（本页 ${_rows.length} 条）',
-														style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+														style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
 													),
 												),
 												Expanded(
 													child: ListView.separated(
+														padding: EdgeInsets.zero,
 														itemCount: _rows.length,
-														separatorBuilder: (_, __) => const Divider(height: 1),
+														separatorBuilder: (_, __) => Divider(
+															height: 0.5,
+															thickness: 0.5,
+															color: Colors.grey.shade300,
+														),
 														itemBuilder: (context, index) {
 															final r = _rows[index];
 															final phone = r['phone']?.toString() ?? '';
@@ -231,24 +236,34 @@ class DbtiAppointmentsState extends State<DbtiAppointmentsWidget> {
 															final lead = r['leadLevel']?.toString() ?? '';
 															final updated = r['updatedAt']?.toString() ?? '';
 															return ExpansionTile(
+																dense: true,
+																minTileHeight: 36,
+																visualDensity: VisualDensity.compact,
+																tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+																childrenPadding: EdgeInsets.zero,
 																title: Text(
 																	'$phone  ·  $mbti',
 																	style: const TextStyle(
 																		fontWeight: FontWeight.w600,
-																		fontSize: 15,
+																		fontSize: 13,
+																		height: 1.05,
 																	),
 																),
 																subtitle: Text(
 																	'更新 $updated',
-																	style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+																	style: TextStyle(
+																		fontSize: 10,
+																		height: 1.0,
+																		color: Colors.grey.shade600,
+																	),
 																),
 																children: [
 																	Padding(
-																		padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+																		padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
 																		child: Align(
 																			alignment: Alignment.centerLeft,
 																			child: DefaultTextStyle(
-																				style: const TextStyle(fontSize: 13, height: 1.45),
+																				style: const TextStyle(fontSize: 11, height: 1.2),
 																				child: Column(
 																					crossAxisAlignment: CrossAxisAlignment.start,
 																					children: [

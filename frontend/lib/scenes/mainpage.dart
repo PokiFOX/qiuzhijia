@@ -112,127 +112,47 @@ class MainPageState extends State<MainPageWidget> {
 		);
 	}
 
-	Widget _buildMenu() {
-		return Column(
+	static const double _menuItemGap = 12;
+
+	Widget _menuLink(String label, String route) {
+		return Row(
 			mainAxisAlignment: MainAxisAlignment.start,
 			children: [
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/zone');
-							},
-							child: const Text("地区列表", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
+				const SizedBox(width: 50),
+				GestureDetector(
+					onTap: () => Navigator.of(context).pushNamed(route),
+					child: Text(
+						label,
+						style: const TextStyle(
+							color: Colors.blue,
+							decoration: TextDecoration.underline,
 						),
-					],
+					),
 				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/level');
-							},
-							child: const Text("层级列表", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/sector');
-							},
-							child: const Text("大类列表", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/field');
-							},
-							child: const Text("学科列表", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/enterprise');
-							},
-							child: const Text("企业列表", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/question');
-							},
-							child: const Text("问题列表", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/import');
-							},
-							child: const Text("导入数据", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/import_mbti');
-							},
-							child: const Text("DBTI 配置", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
-				const SizedBox(height: 50,),
-				Row(
-					mainAxisAlignment: MainAxisAlignment.start,
-					children: [
-						const SizedBox(width: 50,),
-						GestureDetector(
-							onTap: () {
-								Navigator.of(context).pushNamed('/dbti_appointments');
-							},
-							child: const Text("DBTI 预约列表", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline,),),
-						),
-					],
-				),
+			],
+		);
+	}
+
+	Widget _buildMenu() {
+		const entries = <(String, String)>[
+			('地区列表', '/zone'),
+			('层级列表', '/level'),
+			('大类列表', '/sector'),
+			('学科列表', '/field'),
+			('企业列表', '/enterprise'),
+			('问题列表', '/question'),
+			('导入数据', '/import'),
+			('DBTI 配置', '/import_mbti'),
+			('DBTI 预约列表', '/dbti_appointments'),
+		];
+		return Column(
+			crossAxisAlignment: CrossAxisAlignment.start,
+			children: [
+				const SizedBox(height: 24),
+				for (var i = 0; i < entries.length; i++) ...[
+					if (i > 0) const SizedBox(height: _menuItemGap),
+					_menuLink(entries[i].$1, entries[i].$2),
+				],
 			],
 		);
 	}
