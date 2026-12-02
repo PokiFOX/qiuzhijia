@@ -58,9 +58,9 @@ import { computed, ref } from "vue";
 import { onShow } from "@dcloudio/uni-app";
 
 import { parseimage, getWechatNavMetrics } from "../../../tapah/function";
-import { mbtiQuestions } from "../../../tapah/data";
-import { RequestQueryMbti } from "../../../tapah/request";
-import { computeMbtiResult, type Choice } from "./mbtiScore";
+import { dbtiQuestions } from "../../../tapah/data";
+import { RequestQueryDbti } from "../../../tapah/request";
+import { computeDbtiResult, type Choice } from "./dbtiScore";
 import { DBTI_REPORT_AGREED_KEY, DBTI_REPORT_PHONE_KEY } from "./dbtiStorage";
 
 const DBTI_STORAGE_KEY = "dbti_test_progress";
@@ -145,8 +145,8 @@ async function onUnlockReport() {
 	}
 	persistReportPrefs();
 	try {
-		if (mbtiQuestions.value.length === 0) {
-			await RequestQueryMbti();
+		if (dbtiQuestions.value.length === 0) {
+			await RequestQueryDbti();
 		}
 		const raw = uni.getStorageSync(DBTI_STORAGE_KEY);
 		if (!raw) {
@@ -155,7 +155,7 @@ async function onUnlockReport() {
 		}
 		const parsed = JSON.parse(String(raw)) as { answers?: Choice[] };
 		const ans = Array.isArray(parsed.answers) ? parsed.answers : [];
-		const comp = computeMbtiResult(mbtiQuestions.value, ans);
+		const comp = computeDbtiResult(dbtiQuestions.value, ans);
 		if (!comp) {
 			uni.showToast({ title: "答题未完成", icon: "none" });
 			return;

@@ -94,10 +94,10 @@
 import { computed, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 
-import { mbtiQuestions } from "../../../tapah/data";
+import { dbtiQuestions } from "../../../tapah/data";
 import { parseimage, getWechatNavMetrics } from "../../../tapah/function";
-import { RequestQueryMbti } from "../../../tapah/request";
-import { computeMbtiResult } from "./mbtiScore";
+import { RequestQueryDbti } from "../../../tapah/request";
+import { computeDbtiResult } from "./dbtiScore";
 import {
 	DBTI_COMPLETED_KEY,
 	DBTI_REPORT_UNLOCK_URL,
@@ -144,10 +144,10 @@ const navTitleStyle = computed(() => {
 	};
 });
 
-const total = computed(() => mbtiQuestions.value.length);
+const total = computed(() => dbtiQuestions.value.length);
 
 const currentQuestion = computed(() => {
-	const list = mbtiQuestions.value;
+	const list = dbtiQuestions.value;
 	if (currentIndex.value < 0 || currentIndex.value >= list.length) return null;
 	return list[currentIndex.value];
 });
@@ -254,7 +254,7 @@ function onComplete() {
 		uni.showToast({ title: "请先选择一个选项", icon: "none" });
 		return;
 	}
-	const comp = computeMbtiResult(mbtiQuestions.value, answers.value);
+	const comp = computeDbtiResult(dbtiQuestions.value, answers.value);
 	if (!comp) {
 		uni.showToast({ title: "无法计算结果", icon: "none" });
 		return;
@@ -304,11 +304,11 @@ onLoad(async () => {
 	}
 	let leaveToUnlock = resumeUnlock;
 	try {
-		await RequestQueryMbti();
+		await RequestQueryDbti();
 		if (!resumeUnlock) {
-			ensureAnswersLength(mbtiQuestions.value.length);
-			if (currentIndex.value >= mbtiQuestions.value.length) {
-				currentIndex.value = Math.max(0, mbtiQuestions.value.length - 1);
+			ensureAnswersLength(dbtiQuestions.value.length);
+			if (currentIndex.value >= dbtiQuestions.value.length) {
+				currentIndex.value = Math.max(0, dbtiQuestions.value.length - 1);
 			}
 		}
 		if (resumeUnlock) {

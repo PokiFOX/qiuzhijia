@@ -658,14 +658,16 @@ async def insert_enterprise(req: Request):
 	for article in article1.split(','):
 		if article == "": continue
 		info = enterprise.addarticle(1, function.create_article(article))
-		cursor.execute("INSERT INTO qzj_enterprise_article(enterprise_id, `index`, article, `update`) VALUES (%s, 1, %s, %s)",
-			(enterprise_id, info.article, int(info.update))
+		cursor.execute(
+			function.ARTICLE_INSERT_SQL,
+			function.article_insert_params(enterprise_id, 1, info),
 		)
 	for article in article2.split(','):
 		if article == "": continue
 		info = enterprise.addarticle(2, function.create_article(article))
-		cursor.execute("INSERT INTO qzj_enterprise_article(enterprise_id, `index`, article, `update`) VALUES (%s, 2, %s, %s)",
-			(enterprise_id, info.article, int(info.update))
+		cursor.execute(
+			function.ARTICLE_INSERT_SQL,
+			function.article_insert_params(enterprise_id, 2, info),
 		)
 	data.enterpriselist.append(enterprise)
 
@@ -1215,15 +1217,17 @@ async def edit_enterprise(req: Request):
 	for article in article1:
 		if article == "": continue
 		info = enterprise.addarticle(1, function.create_article(article))
-		cursor.execute("INSERT IGNORE INTO qzj_enterprise_article(enterprise_id, `index`, article, `update`) VALUES(%s, 1, %s, %s)",
-			(id, info.article, int(info.update))
+		cursor.execute(
+			function.ARTICLE_INSERT_IGNORE_SQL,
+			function.article_insert_params(id, 1, info),
 		)
 	enterprise.article2 = []
 	for article in article2:
 		if article == "": continue
 		info = enterprise.addarticle(2, function.create_article(article))
-		cursor.execute("INSERT IGNORE INTO qzj_enterprise_article(enterprise_id, `index`, article, `update`) VALUES(%s, 2, %s, %s)",
-			(id, info.article, int(info.update))
+		cursor.execute(
+			function.ARTICLE_INSERT_IGNORE_SQL,
+			function.article_insert_params(id, 2, info),
 		)
 
 	cursor.close()
@@ -1347,70 +1351,137 @@ async def edit_case(req: Request):
 		"status": "success",
 	})
 
+_import_job_running = False
+
+def _import_progress_module():
+	config_dir = resolve_config_dir()
+	if config_dir not in sys.path:
+		sys.path.insert(0, config_dir)
+	import import_progress
+	return import_progress
+
+async def _run_import_excel(raw: bytes, timestamp: str):
+	global _import_job_running
+	prog = _import_progress_module()
+	try:
+		prog.write_import_progress(running = True, phase = "prepare", message = "清空旧数据…")
+
+		conn = data.mysql_pool.apply()
+		cursor = conn.cursor()
+		cursor.execute("SET FOREIGN_KEY_CHECKS=0")
+		cursor.execute("TRUNCATE TABLE qzj_enterprise_article")
+		cursor.execute("TRUNCATE TABLE qzj_enterprise_field")
+		cursor.execute("TRUNCATE TABLE qzj_case")
+		cursor.execute("TRUNCATE TABLE qzj_enterprise")
+		cursor.execute("TRUNCATE TABLE qzj_field")
+		cursor.execute("TRUNCATE TABLE qzj_zone")
+		cursor.execute("TRUNCATE TABLE qzj_level")
+		cursor.execute("TRUNCATE TABLE qzj_sector")
+		cursor.execute("SET FOREIGN_KEY_CHECKS=1")
+		cursor.close()
+		data.mysql_pool.release(conn)
+
+		data.zonelist.clear()
+		data.sectorlist.clear()
+		data.levellist.clear()
+		data.fieldlist.clear()
+		data.enterpriselist.clear()
+		data.caselist.clear()
+
+		prog.write_import_progress(phase = "save", message = "保存企业列表.xlsx…")
+		os.makedirs('./upload', exist_ok = True)
+		with open(f'./upload/{timestamp}.xlsx', 'wb') as f:
+			f.write(raw)
+
+		config_dir = resolve_config_dir()
+		config_xlsx = os.path.join(config_dir, '企业列表.xlsx')
+		shutil.copy(f'./upload/{timestamp}.xlsx', config_xlsx)
+
+		prog.write_import_progress(phase = "parse", message = "启动 parse.py…")
+		process = await asyncio.create_subprocess_exec(
+			sys.executable, 'parse.py',
+			cwd = config_dir,
+			stdout = asyncio.subprocess.PIPE,
+			stderr = asyncio.subprocess.PIPE,
+		)
+		stdout, stderr = await process.communicate()
+		if process.returncode != 0:
+			status = f"out: {stdout.decode()} error: {stderr.decode()}"
+			prog.write_import_progress(
+				running = False,
+				phase = "error",
+				status = status,
+				message = "导入失败",
+			)
+		else:
+			prog.write_import_progress(
+				running = False,
+				phase = "done",
+				status = "success",
+				message = "导入成功，服务即将重启",
+			)
+			def restart():
+				subprocess.Popen(
+					['sudo', 'systemctl', 'restart', 'qiuzhijia'],
+					stdout = subprocess.DEVNULL,
+					stderr = subprocess.DEVNULL,
+				)
+			asyncio.get_running_loop().call_later(0.5, restart)
+	except Exception as e:
+		print("import_excel job failed:", e, flush = True)
+		prog.write_import_progress(
+			running = False,
+			phase = "error",
+			status = str(e),
+			message = "导入异常",
+		)
+	finally:
+		_import_job_running = False
+
 @app.post("/import_excel")
+@app.post("/api/import_excel")
 async def import_excel(req: Request):
+	global _import_job_running
 	json = await req.json()
-	filename = json.get("filename")
 	filedata = json.get("filedata")
 	encoding = json.get("encoding")
-
-	conn = data.mysql_pool.apply()
-	cursor = conn.cursor()
-	cursor.execute("SET FOREIGN_KEY_CHECKS=0")
-	cursor.execute("TRUNCATE TABLE qzj_enterprise_article")
-	cursor.execute("TRUNCATE TABLE qzj_enterprise_field")
-	cursor.execute("TRUNCATE TABLE qzj_case")
-	cursor.execute("TRUNCATE TABLE qzj_enterprise")
-	cursor.execute("TRUNCATE TABLE qzj_field")
-	cursor.execute("TRUNCATE TABLE qzj_zone")
-	cursor.execute("TRUNCATE TABLE qzj_level")
-	cursor.execute("TRUNCATE TABLE qzj_sector")
-	cursor.execute("SET FOREIGN_KEY_CHECKS=1")
-	cursor.close()
-	data.mysql_pool.release(conn)
-
-	data.zonelist.clear()
-	data.sectorlist.clear()
-	data.levellist.clear()
-	data.fieldlist.clear()
-	data.enterpriselist.clear()
-	data.caselist.clear()
+	if _import_job_running:
+		return JSONResponse(content = {
+			"code": -1,
+			"status": "已有导入任务进行中",
+		})
 
 	timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-	if encoding == 'base64':
-		raw = base64.b64decode(filedata)
-	else:
-		raw = filedata.encode('latin1')
-	os.makedirs('./upload', exist_ok = True)
-	with open(f'./upload/{timestamp}.xlsx', 'wb') as f:
-		f.write(raw)
+	try:
+		if encoding == 'base64':
+			raw = base64.b64decode(filedata)
+		else:
+			raw = filedata.encode('latin1')
+	except Exception as e:
+		return JSONResponse(content = {
+			"code": -1,
+			"status": f"文件解码失败: {e}",
+		})
 
-	config_dir = resolve_config_dir()
-	config_xlsx = os.path.join(config_dir, '企业列表.xlsx')
-	shutil.copy(f'./upload/{timestamp}.xlsx', config_xlsx)
-
-	process = await asyncio.create_subprocess_exec(
-		sys.executable, 'parse.py',
-		cwd = config_dir,
-		stdout = asyncio.subprocess.PIPE,
-		stderr = asyncio.subprocess.PIPE,
-	)
-	stdout, stderr = await process.communicate()
-	if process.returncode != 0:
-		status = f"out: {stdout.decode()} error: {stderr.decode()}"
-	else:
-		status = "success"
-		def restart():
-			subprocess.Popen(
-				['sudo', 'systemctl', 'restart', 'qiuzhijia'],
-				stdout = subprocess.DEVNULL,
-				stderr = subprocess.DEVNULL,
-			)
-		asyncio.get_running_loop().call_later(0.5, restart)
+	_import_job_running = True
+	prog = _import_progress_module()
+	prog.write_import_progress(running = True, phase = "upload", message = "已接收文件，准备导入…")
+	asyncio.create_task(_run_import_excel(raw, timestamp))
 
 	return JSONResponse(content = {
 		"code": 0,
-		"status": status,
+		"status": "started",
+	})
+
+@app.post("/query_import_progress")
+@app.post("/api/query_import_progress")
+async def query_import_progress(req: Request):
+	prog = _import_progress_module()
+	payload = prog.read_import_progress()
+	return JSONResponse(content = {
+		"code": 0,
+		"status": "success",
+		"data": payload,
 	})
 
 @app.post("/export_excel")
@@ -1457,9 +1528,9 @@ async def export_excel(req: Request):
 		"filedata": base64.b64encode(raw).decode('ascii'),
 	})
 
-@app.post("/import_mbti_excel")
-@app.post("/api/import_mbti_excel")
-async def import_mbti_excel(req: Request):
+@app.post("/import_dbti_excel")
+@app.post("/api/import_dbti_excel")
+async def import_dbti_excel(req: Request):
 	body = await req.json()
 	try:
 		raw = decode_xlsx_upload(body)
@@ -1474,10 +1545,10 @@ async def import_mbti_excel(req: Request):
 	with open(staging, "wb") as f:
 		f.write(raw)
 	config_dir = resolve_config_dir()
-	dest = os.path.join(config_dir, "MBTI.xlsx")
+	dest = os.path.join(config_dir, function.DBTI_XLSX_FILENAME)
 	try:
 		shutil.copy(staging, dest)
-		function.load_mbti_from_xlsx(dest)
+		function.load_dbti_from_xlsx(dest)
 	except Exception as e:
 		return JSONResponse(content = {
 			"code": -1,
@@ -1488,30 +1559,30 @@ async def import_mbti_excel(req: Request):
 		"status": "success",
 	})
 
-@app.post("/export_mbti_excel")
-@app.post("/api/export_mbti_excel")
-async def export_mbti_excel(req: Request):
-	path = function.mbti_config_path()
+@app.post("/export_dbti_excel")
+@app.post("/api/export_dbti_excel")
+async def export_dbti_excel(req: Request):
+	path = function.dbti_config_path()
 	if not os.path.isfile(path):
 		return JSONResponse(content = {
 			"code": -1,
 			"status": f"文件不存在: {path}",
 		})
 	try:
-		return xlsx_download_response(path, "MBTI.xlsx")
+		return xlsx_download_response(path, function.DBTI_XLSX_FILENAME)
 	except Exception as e:
 		return JSONResponse(content = {
 			"code": -1,
 			"status": str(e),
 		})
 
-@app.post("/query_mbti")
-@app.post("/api/query_mbti")
-async def query_mbti(req: Request):
+@app.post("/query_dbti")
+@app.post("/api/query_dbti")
+async def query_dbti(req: Request):
 	return JSONResponse(content = {
 		"code": 0,
 		"status": "success",
-		"data": function.mbti_config_to_json(),
+		"data": function.dbti_config_to_json(),
 	})
 
 def _normalize_phone(s: str) -> Optional[str]:
@@ -1532,11 +1603,11 @@ async def submit_dbti_appointment(req: Request):
 			"code": -1,
 			"status": "请输入正确的11位手机号",
 		})
-	mbti_type = str(body.get("mbtiType", "") or body.get("mbti_type", "") or "").strip().upper()[:8]
-	if not mbti_type:
+	dbti_type = str(body.get("dbtiType", "") or body.get("dbti_type", "") or "").strip().upper()[:8]
+	if not dbti_type:
 		return JSONResponse(content = {
 			"code": -1,
-			"status": "缺少MBTI类型",
+			"status": "缺少DBTI类型",
 		})
 	target_direction = str(body.get("targetDirection", "") or body.get("target_direction", "") or "").strip()
 	current_stage = str(body.get("currentStage", "") or body.get("current_stage", "") or "").strip()
@@ -1582,10 +1653,10 @@ async def submit_dbti_appointment(req: Request):
 		cursor.execute(
 			"""
 			INSERT INTO qzj_dbti_appointment
-				(phone, mbti_type, recommended_jobs, target_direction, current_stage, difficulties, contact_time, lead_level)
+				(phone, dbti_type, recommended_jobs, target_direction, current_stage, difficulties, contact_time, lead_level)
 			VALUES (%s, %s, %s, %s, %s, CAST(%s AS JSON), %s, %s)
 			ON DUPLICATE KEY UPDATE
-				mbti_type = VALUES(mbti_type),
+				dbti_type = VALUES(dbti_type),
 				recommended_jobs = VALUES(recommended_jobs),
 				target_direction = VALUES(target_direction),
 				current_stage = VALUES(current_stage),
@@ -1595,7 +1666,7 @@ async def submit_dbti_appointment(req: Request):
 			""",
 			(
 				phone,
-				mbti_type,
+				dbti_type,
 				recommended_jobs,
 				target_direction,
 				current_stage,
@@ -1622,7 +1693,7 @@ async def submit_dbti_appointment(req: Request):
 	asyncio.create_task(asyncio.to_thread(
 		mail.send_dbti_appointment_notification,
 		phone = phone,
-		mbti_type = mbti_type,
+		dbti_type = dbti_type,
 		recommended_jobs = recommended_jobs,
 		target_direction = target_direction,
 		current_stage = current_stage,
@@ -1660,7 +1731,7 @@ async def query_dbti_appointments(req: Request):
 	try:
 		cursor.execute(
 			"""
-			SELECT id, phone, mbti_type, recommended_jobs, target_direction, current_stage,
+			SELECT id, phone, dbti_type, recommended_jobs, target_direction, current_stage,
 			       difficulties, contact_time, lead_level, created_at, updated_at
 			FROM qzj_dbti_appointment
 			ORDER BY updated_at DESC, id DESC
@@ -1704,7 +1775,7 @@ async def query_dbti_appointments(req: Request):
 		out.append({
 			"id": row[0],
 			"phone": row[1],
-			"mbtiType": row[2] or "",
+			"dbtiType": row[2] or "",
 			"recommendedJobs": row[3] or "",
 			"targetDirection": row[4] or "",
 			"currentStage": row[5] or "",

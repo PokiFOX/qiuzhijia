@@ -199,7 +199,7 @@ class User:
 		self.enterprise = []
 		self.field = []
 
-class MbtiQuestion:
+class DbtiQuestion:
 	def __init__(self, id, text, option_a, dimension_a, option_b, dimension_b):
 		self.id = id
 		self.text = text
@@ -218,8 +218,8 @@ class MbtiQuestion:
 			"dimensionB": self.dimension_b,
 		}
 
-class MbtiResult:
-	"""MBTI 结果页配置（来自 MBTI.xlsx「结果」sheet，列与上传模板一致）"""
+class DbtiResult:
+	"""DBTI 结果页配置（来自 DBTI.xlsx「结果」sheet，列与上传模板一致）"""
 
 	def __init__(
 		self,
@@ -250,7 +250,7 @@ class MbtiResult:
 			"interviewPrep": self.interview_prep,
 		}
 
-class MbtiJob:
+class DbtiJob:
 	def __init__(self, name, summary, content):
 		self.name = name
 		self.summary = summary

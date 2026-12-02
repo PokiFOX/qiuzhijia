@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:file_saver/file_saver.dart';
 
 import 'package:frontend/tapah/const.dart';
@@ -433,7 +434,12 @@ Future<void> RequestDeleteEnterprise(int id) async {
 	}
 }
 
-Future<dynamic> RequestImport(String filename, Uint8List? filedata) async {
+Future<dynamic> RequestImport(
+	String filename,
+	Uint8List? filedata, {
+	void Function(int sent, int total)? onSendProgress,
+}) async {
+	final total = filedata?.length ?? 0;
 	var response = await dio.post(
 		parseurl(url_import),
 		data: {
@@ -441,9 +447,34 @@ Future<dynamic> RequestImport(String filename, Uint8List? filedata) async {
 			"encoding": "base64",
 			"filedata": base64Encode(filedata ?? []),
 		},
-		options: options,
+		options: Options(
+			contentType: options.contentType,
+			sendTimeout: const Duration(minutes: 30),
+			receiveTimeout: const Duration(minutes: 2),
+		),
+		onSendProgress: (sent, t) {
+			if (onSendProgress != null) {
+				onSendProgress(sent, t > 0 ? t : total);
+			}
+		},
 	);
 	return response;
+}
+
+Future<Map<String, dynamic>> RequestQueryImportProgress() async {
+	var response = await dio.post(
+		parseurl(url_query_import_progress),
+		data: {},
+		options: options,
+	);
+	if (response.data['code'] != 0) {
+		throw Exception(response.data['status']?.toString() ?? 'Error code: ${response.data['code']}');
+	}
+	final data = response.data['data'];
+	if (data is! Map) {
+		throw Exception('响应 data 格式错误');
+	}
+	return Map<String, dynamic>.from(data);
 }
 
 Future<dynamic> RequestExport() async {
@@ -455,9 +486,9 @@ Future<dynamic> RequestExport() async {
 	return response;
 }
 
-Future<dynamic> RequestImportMbti(String filename, Uint8List? filedata) async {
+Future<dynamic> RequestImportDbti(String filename, Uint8List? filedata) async {
 	var response = await dio.post(
-		parseurl(url_import_mbti),
+		parseurl(url_import_dbti),
 		data: {
 			"filename": filename,
 			"encoding": "base64",
@@ -468,9 +499,9 @@ Future<dynamic> RequestImportMbti(String filename, Uint8List? filedata) async {
 	return response;
 }
 
-Future<dynamic> RequestExportMbti() async {
+Future<dynamic> RequestExportDbti() async {
 	var response = await dio.post(
-		parseurl(url_export_mbti),
+		parseurl(url_export_dbti),
 		data: {},
 		options: options,
 	);

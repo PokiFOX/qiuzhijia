@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:frontend/theme/app_theme.dart';
+import 'package:frontend/widgets/admin_scaffold.dart';
 import 'package:pluto_grid/pluto_grid.dart';
 
 import 'package:frontend/tapah/class.dart' as tapah;
@@ -117,13 +119,17 @@ class SectorState extends State<SectorWidget> {
 
 	@override
 	Widget build(BuildContext context) {
-		return Scaffold(
-			appBar: AppBar(
-				title: const Text('大类管理'),
-			),
-			body: Padding(
-				padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 20,),
-				child: PlutoGrid(
+		return AdminScaffold(
+			title: '大类管理',
+			body: Column(
+				children: [
+					Expanded(
+						child: Center(
+							child: ConstrainedBox(
+								constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
+								child: Padding(
+									padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+									child: PlutoGrid(
 					columns: columns,
 					rows: buildRows(),
 					configuration: const PlutoGridConfiguration(
@@ -142,7 +148,12 @@ class SectorState extends State<SectorWidget> {
 					onLoaded: (PlutoGridOnLoadedEvent event) {
 						stateManager = event.stateManager;
 					},
-				),
+									),
+								),
+							),
+						),
+					),
+				],
 			),
 		);
 	}

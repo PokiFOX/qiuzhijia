@@ -9,11 +9,12 @@ import requests
 
 from tapah import data
 from tapah import reserved
-from tapah.struct import MySQLPool, Zone, Sector, Level, Field, Question, Article, Enterprise, Case, User, MbtiQuestion, MbtiResult, MbtiJob
+from tapah.struct import MySQLPool, Zone, Sector, Level, Field, Question, Article, Enterprise, Case, User, DbtiQuestion, DbtiResult, DbtiJob
 
-MBTI_SHEET_QUESTIONS = "问题"
-MBTI_SHEET_RESULTS = "结果"
-MBTI_SHEET_JOBS = "岗位"
+DBTI_XLSX_FILENAME = "DBTI.xlsx"
+DBTI_SHEET_QUESTIONS = "问题"
+DBTI_SHEET_RESULTS = "结果"
+DBTI_SHEET_JOBS = "岗位"
 
 def resolve_config_dir() -> str:
 	base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,8 +26,8 @@ def resolve_config_dir() -> str:
 			return candidate
 	return os.path.join(base, "config")
 
-def mbti_config_path() -> str:
-	return os.path.join(resolve_config_dir(), "MBTI.xlsx")
+def dbti_config_path() -> str:
+	return os.path.join(resolve_config_dir(), DBTI_XLSX_FILENAME)
 
 def _cell_str(value) -> str:
 	if value is None:
@@ -36,7 +37,7 @@ def _cell_str(value) -> str:
 	return str(value).strip()
 
 
-def _mbti_read_topic_content_pairs(ws, row: int, col_pairs: list) -> list:
+def _dbti_read_topic_content_pairs(ws, row: int, col_pairs: list) -> list:
 	"""从工作表读取多组「主题, 说明」列对，跳过两组皆空的条目。"""
 	out = []
 	for c_topic, c_content in col_pairs:
@@ -47,28 +48,28 @@ def _mbti_read_topic_content_pairs(ws, row: int, col_pairs: list) -> list:
 		out.append({"topic": topic, "content": content})
 	return out
 
-def load_mbti_from_xlsx(path=None) -> None:
-	target = path or mbti_config_path()
-	data.mbti_questions.clear()
-	data.mbti_results.clear()
-	data.mbti_jobs.clear()
+def load_dbti_from_xlsx(path=None) -> None:
+	target = path or dbti_config_path()
+	data.dbti_questions.clear()
+	data.dbti_results.clear()
+	data.dbti_jobs.clear()
 	if not os.path.isfile(target):
-		print(f"load_mbti_from_xlsx: file not found: {target}", flush=True)
+		print(f"load_dbti_from_xlsx: file not found: {target}", flush=True)
 		return
 	wb = openpyxl.load_workbook(target, read_only=True, data_only=True)
-	required = (MBTI_SHEET_QUESTIONS, MBTI_SHEET_RESULTS, MBTI_SHEET_JOBS)
+	required = (DBTI_SHEET_QUESTIONS, DBTI_SHEET_RESULTS, DBTI_SHEET_JOBS)
 	for name in required:
 		if name not in wb.sheetnames:
 			wb.close()
-			raise ValueError(f"MBTI.xlsx 缺少 sheet: {name}")
-	ws_q = wb[MBTI_SHEET_QUESTIONS]
+			raise ValueError(f"{DBTI_XLSX_FILENAME} 缺少 sheet: {name}")
+	ws_q = wb[DBTI_SHEET_QUESTIONS]
 	qid = 0
 	for row in range(2, ws_q.max_row + 1):
 		text = _cell_str(ws_q.cell(row, 1).value)
 		if not text:
 			continue
 		qid += 1
-		data.mbti_questions.append(MbtiQuestion(
+		data.dbti_questions.append(DbtiQuestion(
 			qid,
 			text,
 			_cell_str(ws_q.cell(row, 2).value),
@@ -76,7 +77,7 @@ def load_mbti_from_xlsx(path=None) -> None:
 			_cell_str(ws_q.cell(row, 4).value),
 			_cell_str(ws_q.cell(row, 5).value),
 		))
-	ws_r = wb[MBTI_SHEET_RESULTS]
+	ws_r = wb[DBTI_SHEET_RESULTS]
 	# 「结果」sheet：A 类型 B 人设标题 C–E 岗位名 F 职业性格简介；
 	# G–N 业务知识 4 组（主题+说明），O–U 建议积累 3 组，V–Z… 若只有 26 列则为 准备方向 3 组占 21–26
 	# 列索引（1-based）：业务 (7,8)…(13,14)；积累 (15,16)…(19,20)；笔面试 (21,22)…(25,26)
@@ -93,10 +94,10 @@ def load_mbti_from_xlsx(path=None) -> None:
 			if job:
 				jobs.append(job)
 		intro = _cell_str(ws_r.cell(row, 6).value)
-		biz = _mbti_read_topic_content_pairs(ws_r, row, _biz_pairs)
-		exp = _mbti_read_topic_content_pairs(ws_r, row, _exp_pairs)
-		prep = _mbti_read_topic_content_pairs(ws_r, row, _prep_pairs)
-		data.mbti_results.append(MbtiResult(
+		biz = _dbti_read_topic_content_pairs(ws_r, row, _biz_pairs)
+		exp = _dbti_read_topic_content_pairs(ws_r, row, _exp_pairs)
+		prep = _dbti_read_topic_content_pairs(ws_r, row, _prep_pairs)
+		data.dbti_results.append(DbtiResult(
 			type_code,
 			_cell_str(ws_r.cell(row, 2).value),
 			jobs,
@@ -105,27 +106,27 @@ def load_mbti_from_xlsx(path=None) -> None:
 			experience_suggestions=exp,
 			interview_prep=prep,
 		))
-	ws_j = wb[MBTI_SHEET_JOBS]
+	ws_j = wb[DBTI_SHEET_JOBS]
 	for row in range(2, ws_j.max_row + 1):
 		name = _cell_str(ws_j.cell(row, 1).value)
 		if not name:
 			continue
-		data.mbti_jobs.append(MbtiJob(
+		data.dbti_jobs.append(DbtiJob(
 			name,
 			_cell_str(ws_j.cell(row, 2).value),
 			_cell_str(ws_j.cell(row, 3).value),
 		))
 	wb.close()
 	print(
-		f"mbti: questions={len(data.mbti_questions)} results={len(data.mbti_results)} jobs={len(data.mbti_jobs)}",
+		f"dbti: questions={len(data.dbti_questions)} results={len(data.dbti_results)} jobs={len(data.dbti_jobs)}",
 		flush=True,
 	)
 
-def mbti_config_to_json() -> dict:
+def dbti_config_to_json() -> dict:
 	return {
-		"questions": [q.to_dict() for q in data.mbti_questions],
-		"results": [r.to_dict() for r in data.mbti_results],
-		"jobs": [j.to_dict() for j in data.mbti_jobs],
+		"questions": [q.to_dict() for q in data.dbti_questions],
+		"results": [r.to_dict() for r in data.dbti_results],
+		"jobs": [j.to_dict() for j in data.dbti_jobs],
 	}
 
 def keep_mysql_alive():
@@ -222,6 +223,9 @@ def create_article(url, update = None, fetch_meta = True):
 	if not fetch_meta:
 		return Article(url, int(update))
 	meta = fetch_article_meta(url)
+	return article_from_fetched_meta(url, int(update), meta)
+
+def article_from_fetched_meta(url, update, meta):
 	publish_time = int(meta.get("publishTime") or 0)
 	return Article(
 		url,
@@ -231,6 +235,50 @@ def create_article(url, update = None, fetch_meta = True):
 		meta.get("accountName") or "",
 		meta.get("accountIcon") or "",
 		publish_time,
+	)
+
+ARTICLE_DB_SELECT = """
+SELECT id, enterprise_id, `index`, article, `update`,
+	title, description, account_name, account_icon, publish_time
+FROM qzj_enterprise_article
+"""
+
+ARTICLE_INSERT_SQL = """
+INSERT INTO qzj_enterprise_article(
+	enterprise_id, `index`, article, `update`,
+	title, description, account_name, account_icon, publish_time
+) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+"""
+
+ARTICLE_INSERT_IGNORE_SQL = """
+INSERT IGNORE INTO qzj_enterprise_article(
+	enterprise_id, `index`, article, `update`,
+	title, description, account_name, account_icon, publish_time
+) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+"""
+
+def article_from_db_row(row):
+	"""row: id, enterprise_id, index, article, update, title, description, account_name, account_icon, publish_time"""
+	url = (row[3] or "").strip()
+	update = int(row[4] or 0)
+	title = row[5] if len(row) > 5 and row[5] is not None else ""
+	description = row[6] if len(row) > 6 and row[6] is not None else ""
+	account_name = row[7] if len(row) > 7 and row[7] is not None else ""
+	account_icon = row[8] if len(row) > 8 and row[8] is not None else ""
+	publish_time = int(row[9] or 0) if len(row) > 9 else 0
+	return Article(url, update, title, description, account_name, account_icon, publish_time)
+
+def article_insert_params(enterprise_id, index, info: Article):
+	return (
+		enterprise_id,
+		index,
+		info.article,
+		int(info.update),
+		info.title or "",
+		info.description or "",
+		info.accountName or "",
+		info.accountIcon or "",
+		int(info.publishTime or 0),
 	)
 
 def articles_to_json(articles):
@@ -302,7 +350,7 @@ def init_config():
 		if enterprise is not None:
 			enterprise.addfield(row[2])
 
-	cursor.execute("SELECT * FROM qzj_enterprise_article")
+	cursor.execute(ARTICLE_DB_SELECT)
 	article_rows = cursor.fetchall()
 
 	cursor.execute("SELECT * FROM qzj_case")
@@ -326,23 +374,21 @@ def init_config():
 	cursor.close()
 	data.mysql_pool.release(conn)
 
-	total_articles = len(article_rows)
-	print(f"loading {total_articles} article metas...", flush = True)
-	for index, article in enumerate(article_rows, start = 1):
+	loaded_articles = 0
+	for article in article_rows:
 		enterprise = enterprise_by_id.get(article[1])
 		if enterprise is None:
-			print(f"addarticle [{index}/{total_articles}]: enterprise {article[1]} not found, skip", flush = True)
 			continue
-		print(f"addarticle [{index}/{total_articles}]: enterprise={article[1]} index={article[2]}", flush = True)
-		info = create_article(article[3], article[4])
+		info = article_from_db_row(article)
 		if article[2] == 1:
 			enterprise.article1.append(info)
 		elif article[2] == 2:
 			enterprise.article2.append(info)
-		print(f"addarticle [{index}/{total_articles}] done", flush = True)
+		loaded_articles += 1
+	print(f"loaded {loaded_articles} articles from cache", flush = True)
 	print(f'enterprise: {len(data.enterpriselist)}', flush = True)
 
-	load_mbti_from_xlsx()
+	load_dbti_from_xlsx()
 
 def favorite_ids_to_json(values):
 	ids = []

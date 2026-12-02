@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:frontend/theme/app_theme.dart';
+import 'package:frontend/widgets/admin_scaffold.dart';
 import 'package:pluto_grid/pluto_grid.dart';
 
 import 'package:frontend/tapah/class.dart' as tapah;
@@ -324,18 +326,16 @@ class EnterpriseState extends State<EnterpriseWidget> {
 
 	@override
 	Widget build(BuildContext context) {
-		return Scaffold(
-			appBar: AppBar(
-				title: const Text('企业管理'),
-			),
+		return AdminScaffold(
+			title: '企业管理',
 			body: Column(
 				children: [
-					const SizedBox(height: 20,),
 					Expanded(
-						child: Row(
-							children: [
-								const SizedBox(width: 50,),
-								Expanded(
+						child: Center(
+							child: ConstrainedBox(
+								constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
+								child: Padding(
+									padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
 									child: PlutoGrid(
 										columns: columns,
 										rows: buildRows(),
@@ -378,13 +378,11 @@ class EnterpriseState extends State<EnterpriseWidget> {
 										onLoaded: (PlutoGridOnLoadedEvent event) {
 											stateManager = event.stateManager;
 										},
-									)
+									),
 								),
-								const SizedBox(width: 50,),
-							],
+							),
 						),
 					),
-					const SizedBox(height: 20,),
 				],
 			),
 		);

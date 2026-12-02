@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:frontend/theme/app_theme.dart';
+import 'package:frontend/widgets/admin_scaffold.dart';
 import 'package:pluto_grid/pluto_grid.dart';
 
 import 'package:frontend/tapah/class.dart' as tapah;
@@ -150,21 +152,17 @@ class FieldState extends State<FieldWidget> {
 
 	@override
 	Widget build(BuildContext context) {
-		return Scaffold(
-			appBar: AppBar(
-				title: const Text('学科管理'),
-			),
-			body: Padding(
-				padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 20,),
-				child: Column(
-					children: [
-						const SizedBox(height: 20,),
-						Expanded(
-							child: Row(
-								children: [
-									const SizedBox(width: 50,),
-									Expanded(
-										child: PlutoGrid(
+		return AdminScaffold(
+			title: '学科管理',
+			body: Column(
+				children: [
+					Expanded(
+						child: Center(
+							child: ConstrainedBox(
+								constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
+								child: Padding(
+									padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+									child: PlutoGrid(
 											columns: columns,
 											rows: buildRows(),
 											onChanged: (PlutoGridOnChangedEvent event) async {
@@ -181,15 +179,12 @@ class FieldState extends State<FieldWidget> {
 											onLoaded: (PlutoGridOnLoadedEvent event) {
 												stateManager = event.stateManager;
 											},
-										)
 									),
-									const SizedBox(width: 50,),
-								],
+								),
 							),
 						),
-						const SizedBox(height: 20,),
-					],
-				),
+					),
+				],
 			),
 		);
 	}

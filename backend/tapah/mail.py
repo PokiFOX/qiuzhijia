@@ -145,7 +145,7 @@ def _esc(s: str) -> str:
 def send_dbti_appointment_notification(
 	*,
 	phone: str,
-	mbti_type: str,
+	dbti_type: str,
 	recommended_jobs: str,
 	target_direction: str,
 	current_stage: str,
@@ -154,13 +154,13 @@ def send_dbti_appointment_notification(
 	lead_level: str,
 ) -> None:
 	diff_text = "、".join(difficulties) if difficulties else "—"
-	subject = f"【DBTI预约】{phone} · {mbti_type}"
+	subject = f"【DBTI预约】{phone} · {dbti_type}"
 	html = f"""
 <div style="font-family: sans-serif; font-size: 14px; color: #222;">
   <p>收到一条新的 DBTI 结果页预约：</p>
   <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse;">
     <tr><td><b>手机号</b></td><td>{_esc(phone)}</td></tr>
-    <tr><td><b>MBTI 类型</b></td><td>{_esc(mbti_type)}</td></tr>
+    <tr><td><b>DBTI 类型</b></td><td>{_esc(dbti_type)}</td></tr>
     <tr><td><b>推荐岗位</b></td><td>{_esc(recommended_jobs or "—")}</td></tr>
     <tr><td><b>目标方向</b></td><td>{_esc(target_direction)}</td></tr>
     <tr><td><b>当前阶段</b></td><td>{_esc(current_stage)}</td></tr>

@@ -3,6 +3,7 @@ import openpyxl
 import mysql.connector
 import requests
 
+from import_progress import write_import_progress
 from tapah import const
 from tapah import data
 from tapah import function
@@ -78,7 +79,17 @@ def upload_config():
 
 def parse_enterprise(page):
 	ent_map: dict[str, int] = {}
+	total = max(0, page.max_row - 1)
+	write_import_progress(phase="enterprise", current=0, total=total, message="导入企业数据…")
 	for row in range(2, page.max_row + 1):
+		idx = row - 1
+		if idx == 1 or (row - 2) % 25 == 0:
+			write_import_progress(
+				phase="enterprise",
+				current=min(row - 1, total),
+				total=total,
+				message=f"企业 {min(row - 1, total)}/{total}",
+			)
 		enterprise = {
 			"zone": function.getcell_str(page, row, const.column_zone),				# 地区
 			"city": function.getcell_str(page, row, const.column_city),				# 城市
@@ -151,7 +162,16 @@ def parse_enterprise(page):
 	return ent_map
 
 def parse_case(page, ent_map):
+	total = max(0, page.max_row - 1)
+	write_import_progress(phase="case", current=0, total=total, message="导入成功案例…")
 	for row in range(2, page.max_row + 1):
+		if row == 2 or (row - 2) % 10 == 0:
+			write_import_progress(
+				phase="case",
+				current=min(row - 1, total),
+				total=total,
+				message=f"案例 {min(row - 1, total)}/{total}",
+			)
 		detail_raw = function.getcell_str(page, row, 13).strip()
 		try:
 			if not detail_raw:
@@ -210,10 +230,14 @@ def parse_case(page, ent_map):
 		except requests.RequestException as err:
 			print(f"上传失败 {case['name']}: {err}")
 
+write_import_progress(phase="load", message="打开表格…")
 wb = openpyxl.load_workbook('企业列表.xlsx')
+write_import_progress(phase="config", message="读取全局与学科配置…")
 parse_global(wb['全局设置'])
 parse_field(wb['学科列表'])
+write_import_progress(phase="config", current=1, total=2, message="上传全局配置…")
 upload_config()
+write_import_progress(phase="config", current=2, total=2, message="全局配置已上传")
 ent_map = parse_enterprise(wb['第一批企业'])
 try:
 	r = requests.post(
@@ -238,6 +262,7 @@ except RuntimeError as err:
 parse_case(wb['成功案例'], ent_map)
 
 wb.close()
+write_import_progress(phase="parse_done", message="企业/案例解析完成，等待收尾…")
 
 #truncate table qzj_zone;
 #truncate table qzj_sector;

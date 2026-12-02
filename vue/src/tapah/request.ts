@@ -18,7 +18,7 @@ import {
 	url_query_chatai_chat,
 	url_query_aichat_history,
 	url_query_questions,
-	url_query_mbti,
+	url_query_dbti,
 	url_submit_dbti_appointment,
 	miniappid,
 } from "./const";
@@ -32,10 +32,10 @@ import {
 	Article,
 	AccountInfo,
 	ChatItem,
-	MbtiQuestion,
-	MbtiResult,
-	MbtiJob,
-	MbtiAdviceItem,
+	DbtiQuestion,
+	DbtiResult,
+	DbtiJob,
+	DbtiAdviceItem,
 } from "./class";
 import {
 	zonelist,
@@ -48,9 +48,9 @@ import {
 	caselist,
 	article1,
 	article2,
-	mbtiQuestions,
-	mbtiResults,
-	mbtiJobs,
+	dbtiQuestions,
+	dbtiResults,
+	dbtiJobs,
 	accountinfo,
 	chataiToken,
 	chataiTokenExpiresAt,
@@ -294,7 +294,7 @@ export async function RequestArticle1(): Promise<number> {
 	return json.length;
 }
 
-function normalizeMbtiAdvice(items: unknown): MbtiAdviceItem[] {
+function normalizeDbtiAdvice(items: unknown): DbtiAdviceItem[] {
 	if (!Array.isArray(items)) return [];
 	return items.map((row) => {
 		const o = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
@@ -305,13 +305,13 @@ function normalizeMbtiAdvice(items: unknown): MbtiAdviceItem[] {
 	});
 }
 
-export async function RequestQueryMbti(): Promise<void> {
+export async function RequestQueryDbti(): Promise<void> {
 	const response = await request<{
-		questions: MbtiQuestion[];
-		results: MbtiResult[];
-		jobs: MbtiJob[];
+		questions: DbtiQuestion[];
+		results: DbtiResult[];
+		jobs: DbtiJob[];
 	}>({
-		url: parseurl(url_query_mbti),
+		url: parseurl(url_query_dbti),
 		method: "POST",
 		data: {},
 	});
@@ -319,7 +319,7 @@ export async function RequestQueryMbti(): Promise<void> {
 		throw new Error(`Error code: ${response.code} status: ${response.status}`);
 	}
 	const qlist = response.data?.questions ?? [];
-	mbtiQuestions.value = qlist.map((q) => ({
+	dbtiQuestions.value = qlist.map((q) => ({
 		id: q.id,
 		text: q.text,
 		optionA: q.optionA,
@@ -329,18 +329,18 @@ export async function RequestQueryMbti(): Promise<void> {
 	}));
 
 	const rlist = response.data?.results ?? [];
-	mbtiResults.value = rlist.map((r) => ({
+	dbtiResults.value = rlist.map((r) => ({
 		type: String(r.type ?? ""),
 		title: String(r.title ?? ""),
 		jobs: Array.isArray(r.jobs) ? r.jobs.map((j) => String(j)) : [],
 		personalityIntro: String(r.personalityIntro ?? ""),
-		businessKnowledge: normalizeMbtiAdvice(r.businessKnowledge),
-		experienceSuggestions: normalizeMbtiAdvice(r.experienceSuggestions),
-		interviewPrep: normalizeMbtiAdvice(r.interviewPrep),
+		businessKnowledge: normalizeDbtiAdvice(r.businessKnowledge),
+		experienceSuggestions: normalizeDbtiAdvice(r.experienceSuggestions),
+		interviewPrep: normalizeDbtiAdvice(r.interviewPrep),
 	}));
 
 	const jlist = response.data?.jobs ?? [];
-	mbtiJobs.value = jlist.map((j) => ({
+	dbtiJobs.value = jlist.map((j) => ({
 		name: String(j.name ?? ""),
 		summary: String(j.summary ?? ""),
 		content: String(j.content ?? ""),
@@ -349,7 +349,7 @@ export async function RequestQueryMbti(): Promise<void> {
 
 export interface SubmitDbtiAppointmentPayload {
 	phone: string;
-	mbtiType: string;
+	dbtiType: string;
 	recommendedJobs: string[];
 	targetDirection: string;
 	currentStage: string;
@@ -366,7 +366,7 @@ export async function RequestSubmitDbtiAppointment(
 		method: "POST",
 		data: {
 			phone: payload.phone,
-			mbtiType: payload.mbtiType,
+			dbtiType: payload.dbtiType,
 			recommendedJobs: payload.recommendedJobs,
 			targetDirection: payload.targetDirection,
 			currentStage: payload.currentStage,

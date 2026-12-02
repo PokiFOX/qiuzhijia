@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:frontend/tapah/option.dart' as tapah;
+import 'package:frontend/widgets/admin_page_body.dart';
+import 'package:frontend/widgets/admin_scaffold.dart';
+import 'package:frontend/widgets/dashboard_section.dart';
+import 'package:frontend/theme/app_theme.dart';
 
 class MainPageWidget extends StatefulWidget {
 	const MainPageWidget({super.key});
@@ -19,6 +23,7 @@ class MainPageState extends State<MainPageWidget> {
 	@override
 	void initState() {
 		super.initState();
+		_authenticated = tapah.adminAuthenticatedSession;
 		_loadOption();
 	}
 
@@ -29,6 +34,9 @@ class MainPageState extends State<MainPageWidget> {
 			setState(() {
 				_optionLoading = false;
 				_optionLoadFailed = tapah.mainpagePassword == null;
+				if (tapah.adminAuthenticatedSession) {
+					_authenticated = true;
+				}
 			});
 		} catch (_) {
 			if (!mounted) return;
@@ -53,6 +61,7 @@ class MainPageState extends State<MainPageWidget> {
 			return;
 		}
 		if (_passwordController.text == tapah.mainpagePassword) {
+			tapah.adminAuthenticatedSession = true;
 			setState(() {
 				_authenticated = true;
 				_errorText = null;
@@ -69,98 +78,110 @@ class MainPageState extends State<MainPageWidget> {
 			return const Center(child: CircularProgressIndicator());
 		}
 		return Center(
-			child: SizedBox(
-				width: 320,
-				child: Column(
-					mainAxisAlignment: MainAxisAlignment.center,
-					children: [
-						const Text(
-							'求职家后台',
-							style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-						),
-						const SizedBox(height: 32),
-						if (_optionLoadFailed)
-							const Padding(
-								padding: EdgeInsets.only(bottom: 16),
-								child: Text(
-									'配置加载失败',
-									style: TextStyle(color: Colors.red),
-								),
+			child: AdminPageBody(
+				child: ConstrainedBox(
+					constraints: const BoxConstraints(maxWidth: 420),
+					child: Card(
+						child: Padding(
+							padding: const EdgeInsets.all(28),
+							child: Column(
+								mainAxisSize: MainAxisSize.min,
+								crossAxisAlignment: CrossAxisAlignment.stretch,
+								children: [
+									const Icon(Icons.lock_outline, size: 40, color: kBrandPrimary),
+									const SizedBox(height: 16),
+									const Text(
+										'求职家后台',
+										textAlign: TextAlign.center,
+										style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+									),
+									const SizedBox(height: 8),
+									Text(
+										'请输入管理密码',
+										textAlign: TextAlign.center,
+										style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+									),
+									const SizedBox(height: 24),
+									if (_optionLoadFailed)
+										const Padding(
+											padding: EdgeInsets.only(bottom: 12),
+											child: Text(
+												'配置加载失败',
+												textAlign: TextAlign.center,
+												style: TextStyle(color: Colors.red),
+											),
+										),
+									TextField(
+										controller: _passwordController,
+										obscureText: true,
+										enabled: !_optionLoadFailed,
+										decoration: InputDecoration(
+											labelText: '密码',
+											errorText: _errorText,
+											prefixIcon: const Icon(Icons.key_outlined),
+										),
+										onSubmitted: (_) => _submitPassword(),
+									),
+									const SizedBox(height: 20),
+									FilledButton(
+										onPressed: _optionLoadFailed ? null : _submitPassword,
+										child: const Text('进入'),
+									),
+								],
 							),
-						TextField(
-							controller: _passwordController,
-							obscureText: true,
-							enabled: !_optionLoadFailed,
-							decoration: InputDecoration(
-								labelText: '密码',
-								errorText: _errorText,
-								border: const OutlineInputBorder(),
-							),
-							onSubmitted: (_) => _submitPassword(),
 						),
-						const SizedBox(height: 16),
-						SizedBox(
-							width: double.infinity,
-							child: FilledButton(
-								onPressed: _optionLoadFailed ? null : _submitPassword,
-								child: const Text('进入'),
-							),
-						),
-					],
+					),
 				),
 			),
 		);
 	}
 
-	static const double _menuItemGap = 12;
-
-	Widget _menuLink(String label, String route) {
-		return Row(
-			mainAxisAlignment: MainAxisAlignment.start,
-			children: [
-				const SizedBox(width: 50),
-				GestureDetector(
-					onTap: () => Navigator.of(context).pushNamed(route),
-					child: Text(
-						label,
-						style: const TextStyle(
-							color: Colors.blue,
-							decoration: TextDecoration.underline,
-						),
-					),
-				),
-			],
-		);
-	}
-
-	Widget _buildMenu() {
-		const entries = <(String, String)>[
-			('地区列表', '/zone'),
-			('层级列表', '/level'),
-			('大类列表', '/sector'),
-			('学科列表', '/field'),
-			('企业列表', '/enterprise'),
-			('问题列表', '/question'),
-			('导入数据', '/import'),
-			('DBTI 配置', '/import_mbti'),
-			('DBTI 预约列表', '/dbti_appointments'),
+	Widget _buildDashboard() {
+		const baseItems = [
+			DashboardNavItem(title: '地区列表', route: '/zone', icon: Icons.map_outlined, subtitle: '省市区配置'),
+			DashboardNavItem(title: '层级列表', route: '/level', icon: Icons.layers_outlined, subtitle: '企业层级'),
+			DashboardNavItem(title: '大类列表', route: '/sector', icon: Icons.category_outlined, subtitle: '行业大类'),
+			DashboardNavItem(title: '学科列表', route: '/field', icon: Icons.school_outlined, subtitle: '招聘学科'),
 		];
-		return Column(
-			crossAxisAlignment: CrossAxisAlignment.start,
-			children: [
-				const SizedBox(height: 24),
-				for (var i = 0; i < entries.length; i++) ...[
-					if (i > 0) const SizedBox(height: _menuItemGap),
-					_menuLink(entries[i].$1, entries[i].$2),
+		const contentItems = [
+			DashboardNavItem(title: '企业列表', route: '/enterprise', icon: Icons.business_outlined, subtitle: '企业主数据'),
+			DashboardNavItem(title: '问题列表', route: '/question', icon: Icons.quiz_outlined, subtitle: '题库维护'),
+		];
+		const dataItems = [
+			DashboardNavItem(title: '导入数据', route: '/import', icon: Icons.upload_file_outlined, subtitle: '企业列表 Excel'),
+			DashboardNavItem(title: 'DBTI 配置', route: '/import_dbti', icon: Icons.psychology_outlined, subtitle: 'DBTI.xlsx'),
+			DashboardNavItem(title: 'DBTI 预约列表', route: '/dbti_appointments', icon: Icons.event_note_outlined, subtitle: '预约与邮件'),
+		];
+
+		return AdminPageBody(
+			scrollable: true,
+			child: Column(
+				crossAxisAlignment: CrossAxisAlignment.stretch,
+				children: [
+					Text(
+						'功能导航',
+						style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+					),
+					const SizedBox(height: 20),
+					const DashboardSection(title: '基础数据', items: baseItems),
+					const SizedBox(height: 28),
+					const DashboardSection(title: '企业与内容', items: contentItems),
+					const SizedBox(height: 28),
+					const DashboardSection(title: '数据与 DBTI', items: dataItems),
 				],
-			],
+			),
 		);
 	}
 
 	@override
 	Widget build(BuildContext context) {
-		return Scaffold(
-			body: _authenticated ? _buildMenu() : _buildPasswordGate(),
+		if (!_authenticated) {
+			return Scaffold(body: _buildPasswordGate());
+		}
+		return AdminScaffold(
+			title: '求职家后台',
+			showHome: false,
+			body: _buildDashboard(),
 		);
 	}
 }

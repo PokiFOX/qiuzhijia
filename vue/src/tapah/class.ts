@@ -225,7 +225,7 @@ export class Article {
 	}
 }
 
-export interface MbtiQuestion {
+export interface DbtiQuestion {
 	id: number;
 	text: string;
 	optionA: string;
@@ -235,24 +235,24 @@ export interface MbtiQuestion {
 }
 
 /** 「结果」sheet 中求职准备建议的单条（主题 + 说明） */
-export interface MbtiAdviceItem {
+export interface DbtiAdviceItem {
 	topic: string;
 	content: string;
 }
 
-/** 16 型结果配置（与后端 query_mbti.data.results 一致） */
-export interface MbtiResult {
+/** 16 型结果配置（与后端 query_dbti.data.results 一致） */
+export interface DbtiResult {
 	type: string;
 	title: string;
 	jobs: string[];
 	personalityIntro: string;
-	businessKnowledge: MbtiAdviceItem[];
-	experienceSuggestions: MbtiAdviceItem[];
-	interviewPrep: MbtiAdviceItem[];
+	businessKnowledge: DbtiAdviceItem[];
+	experienceSuggestions: DbtiAdviceItem[];
+	interviewPrep: DbtiAdviceItem[];
 }
 
 /** 「岗位」sheet */
-export interface MbtiJob {
+export interface DbtiJob {
 	name: string;
 	summary: string;
 	content: string;

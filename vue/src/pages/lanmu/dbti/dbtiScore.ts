@@ -1,8 +1,8 @@
-import type { MbtiQuestion } from "../../../tapah/class";
+import type { DbtiQuestion } from "../../../tapah/class";
 
 export type Choice = "A" | "B" | null;
 
-export interface MbtiDimensionPcts {
+export interface DbtiDimensionPcts {
 	e: number;
 	i: number;
 	s: number;
@@ -16,10 +16,10 @@ export interface MbtiDimensionPcts {
 /**
  * PRD：E%=round(E/7×100)，I%=100−E%；平局取每对第一个字母 E、S、T、J
  */
-export function computeMbtiResult(
-	questions: MbtiQuestion[],
+export function computeDbtiResult(
+	questions: DbtiQuestion[],
 	answers: Choice[],
-): { typeCode: string; counts: Record<string, number>; pcts: MbtiDimensionPcts } | null {
+): { typeCode: string; counts: Record<string, number>; pcts: DbtiDimensionPcts } | null {
 	const n = questions.length;
 	if (n === 0) return null;
 	const counts: Record<string, number> = {

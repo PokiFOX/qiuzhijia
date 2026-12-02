@@ -277,12 +277,12 @@
 import { computed, ref } from "vue";
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 
-import { mbtiJobs, mbtiQuestions, mbtiResults } from "../../../tapah/data";
+import { dbtiJobs, dbtiQuestions, dbtiResults } from "../../../tapah/data";
 import { parseimage, parseDbtiJobAvatar, parseDbtiResultHero, getWechatNavMetrics } from "../../../tapah/function";
-import { RequestQueryMbti, RequestSubmitDbtiAppointment } from "../../../tapah/request";
-import type { MbtiJob, MbtiResult } from "../../../tapah/class";
+import { RequestQueryDbti, RequestSubmitDbtiAppointment } from "../../../tapah/request";
+import type { DbtiJob, DbtiResult } from "../../../tapah/class";
 
-import { computeMbtiResult, type Choice } from "./mbtiScore";
+import { computeDbtiResult, type Choice } from "./dbtiScore";
 import { DBTI_REPORT_PHONE_KEY } from "./dbtiStorage";
 
 const DBTI_STORAGE_KEY = "dbti_test_progress";
@@ -325,24 +325,24 @@ const resolved = ref(false);
 const typeCode = ref("");
 const pcts = ref({ e: 50, i: 50, s: 50, n: 50, t: 50, f: 50, j: 50, p: 50 });
 
-function normalizeMbtiType(s: string): string {
+function normalizeDbtiType(s: string): string {
 	return String(s || "")
 		.replace(/\s+/g, "")
 		.toUpperCase();
 }
 
-const resultRow = computed<MbtiResult | null>(() => {
-	const t = normalizeMbtiType(typeCode.value);
+const resultRow = computed<DbtiResult | null>(() => {
+	const t = normalizeDbtiType(typeCode.value);
 	if (!t) return null;
 	return (
-		mbtiResults.value.find((r) => normalizeMbtiType(r.type) === t) ?? null
+		dbtiResults.value.find((r) => normalizeDbtiType(r.type) === t) ?? null
 	);
 });
 
 const jobNames = computed(() => resultRow.value?.jobs ?? []);
 
-function jobMeta(name: string): MbtiJob | undefined {
-	return mbtiJobs.value.find((j) => j.name === name);
+function jobMeta(name: string): DbtiJob | undefined {
+	return dbtiJobs.value.find((j) => j.name === name);
 }
 
 /** 配置里业务知识最多 4 条（Excel G–N） */
@@ -388,7 +388,7 @@ function loadSnapshot(): boolean {
 		if (!raw) return false;
 		const o = JSON.parse(String(raw)) as { typeCode?: string; pcts?: typeof pcts.value };
 		if (!o.typeCode || !o.pcts) return false;
-		typeCode.value = normalizeMbtiType(String(o.typeCode));
+		typeCode.value = normalizeDbtiType(String(o.typeCode));
 		pcts.value = { ...pcts.value, ...o.pcts };
 		return true;
 	} catch {
@@ -398,7 +398,7 @@ function loadSnapshot(): boolean {
 
 async function ensureConfig() {
 	try {
-		await RequestQueryMbti();
+		await RequestQueryDbti();
 	} catch (e) {
 		console.error(e);
 	}
@@ -413,11 +413,11 @@ function tryComputeFromProgress(): boolean {
 			answers?: Choice[];
 		};
 		if (!parsed.answers || !Array.isArray(parsed.answers)) return false;
-		const qs = mbtiQuestions.value;
+		const qs = dbtiQuestions.value;
 		if (!qs?.length) return false;
-		const comp = computeMbtiResult(qs, parsed.answers);
+		const comp = computeDbtiResult(qs, parsed.answers);
 		if (!comp) return false;
-		typeCode.value = normalizeMbtiType(comp.typeCode);
+		typeCode.value = normalizeDbtiType(comp.typeCode);
 		pcts.value = comp.pcts;
 		uni.setStorageSync(
 			SNAPSHOT_KEY,
@@ -524,7 +524,7 @@ async function submitAppointment() {
 	try {
 		await RequestSubmitDbtiAppointment({
 			phone: digits,
-			mbtiType: typeCode.value || "",
+			dbtiType: typeCode.value || "",
 			recommendedJobs: jobs,
 			targetDirection: appointmentTarget.value,
 			currentStage: appointmentStage.value,
@@ -539,7 +539,7 @@ async function submitAppointment() {
 	}
 	appointmentSuccessRows.value = [
 		{ label: "手机号", value: maskPhone(phoneRaw) },
-		{ label: "MBTI类型", value: typeCode.value || "—" },
+		{ label: "DBTI类型", value: typeCode.value || "—" },
 		{ label: "推荐岗位", value: jobs.length ? jobs.join("、") : "—" },
 		{ label: "目标方向", value: appointmentTarget.value },
 		{ label: "当前阶段", value: appointmentStage.value },
@@ -570,7 +570,7 @@ onLoad(async () => {
 	}
 	if (!resultRow.value) {
 		uni.showToast({
-			title: `未找到类型「${typeCode.value}」的配置，请后台上传 MBTI.xlsx`,
+			title: `未找到类型「${typeCode.value}」的配置，请后台上传 DBTI.xlsx`,
 			icon: "none",
 			duration: 3500,
 		});

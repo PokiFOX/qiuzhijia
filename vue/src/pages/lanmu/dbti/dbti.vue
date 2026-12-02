@@ -54,13 +54,13 @@
 			<view class="explain-sheet" @tap.stop>
 				<text class="explain-title">测试说明</text>
 				<text class="explain-intro">
-					本测试基于MBTI四维偏好框架，共28道职业情境选择题，帮助你在央国企和金融领域找到更匹配的岗位方向。
+					本测试基于 DBTI 四维偏好框架，共28道职业情境选择题，帮助你在央国企和金融领域找到更匹配的岗位方向。
 				</text>
 				<text class="explain-bullet">·共28题，约2分钟完成。</text>
 				<text class="explain-bullet">·每题两个选项，选择更符合你日常倾向的一项。</text>
 				<text class="explain-bullet">·结果包含职业性格类型、四维偏好比例、具体岗位推荐和求职准备建议。</text>
 				<text class="explain-bullet">·答题进度会自动保存，刷新页面不会丢失。</text>
-				<text class="explain-disclaimer">本测试用于职业探索，不是官方MBTI测评、医学诊断或招聘结论。</text>
+				<text class="explain-disclaimer">本测试用于职业探索，不是医学诊断或招聘结论。</text>
 				<view class="explain-confirm-btn" @tap="closeExplainSheet">
 					<text class="explain-confirm-text">知道了</text>
 				</view>
@@ -73,8 +73,8 @@
 import { computed, ref } from "vue";
 
 import { KeFu, parseimage, getWechatNavMetrics } from "../../../tapah/function";
-import { RequestQueryMbti } from "../../../tapah/request";
-import { mbtiQuestions } from "../../../tapah/data";
+import { RequestQueryDbti } from "../../../tapah/request";
+import { dbtiQuestions } from "../../../tapah/data";
 import {
 	clearDbtiTestStorage,
 	DBTI_REPORT_UNLOCK_URL,
@@ -164,10 +164,10 @@ const onViewReportTap = () => {
 const onStartTap = async () => {
 	clearDbtiTestStorage();
 	try {
-		if (mbtiQuestions.value.length === 0) {
-			await RequestQueryMbti();
+		if (dbtiQuestions.value.length === 0) {
+			await RequestQueryDbti();
 		}
-		if (mbtiQuestions.value.length === 0) {
+		if (dbtiQuestions.value.length === 0) {
 			uni.showToast({ title: "暂无题目，请稍后再试", icon: "none" });
 			return;
 		}
