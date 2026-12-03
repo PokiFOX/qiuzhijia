@@ -8,7 +8,7 @@ export const DBTI_RESULT_URL = "/pages/lanmu/dbti/result";
 export const DBTI_QR_ENTRY_PATH = "pages/entry/dbti";
 export const DBTI_QRCODE_URL = "/pages/lanmu/dbti/qrcode";
 /** 改返回逻辑时递增，vConsole 搜此串即可判断是否新包 */
-export const DBTI_UI_BUILD_TAG = "relaunch-back-4";
+export const DBTI_UI_BUILD_TAG = "relaunch-back-10";
 /** 扫码/单页栈进入 DBTI，返回时应 reLaunch 首页而非 navigateBack */
 export const DBTI_STANDALONE_LAUNCH_KEY = "dbti_standalone_launch";
 

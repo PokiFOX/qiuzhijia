@@ -12,7 +12,7 @@
 			<view class="nav-side nav-side-right"></view>
 		</view>
 
-		<view class="dbti-scroll" :style="scrollPadStyle">
+		<scroll-view class="dbti-scroll" scroll-y enhanced :show-scrollbar="false">
 			<view class="dbti-body">
 				<image class="dbti-logo" :src="parseimage('DBTI/DBTI.png')" mode="widthFix" />
 
@@ -48,7 +48,7 @@
 
 				<text class="footer-note">结果用于职业探索，不代表招聘录用结论</text>
 			</view>
-		</view>
+		</scroll-view>
 
 		<view v-if="showExplainSheet" class="explain-mask" @tap="closeExplainSheet">
 			<view class="explain-sheet" @tap.stop>
@@ -130,10 +130,6 @@ const navTitleStyle = computed(() => {
 		marginTop: `${capsuleTopOffset}px`,
 	};
 });
-
-const scrollPadStyle = computed(() => ({
-	paddingTop: `${metrics.value.navBarHeight}px`,
-}));
 
 onLoad((options) => {
 	console.warn(`[dbti] BUILD=${DBTI_UI_BUILD_TAG}`);
@@ -220,8 +216,9 @@ const onStartTap = async () => {
 .dbti-page {
 	position: relative;
 	width: 100vw;
-	min-height: 100vh;
+	height: 100vh;
 	box-sizing: border-box;
+	overflow: hidden;
 	background-color: #f5f9ff;
 }
 
@@ -293,10 +290,14 @@ const onStartTap = async () => {
 }
 
 .dbti-scroll {
-	position: relative;
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
 	z-index: 1;
 	width: 100%;
-	box-sizing: border-box;
+	height: 100%;
 }
 
 .dbti-body {

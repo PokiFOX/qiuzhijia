@@ -182,7 +182,7 @@
 			"style": {
 				"navigationBarTitleText": "DBTI职业性格测试",
 				"navigationStyle": "custom",
-				"disableScroll": false
+				"disableScroll": true
 			}
 		},
 		{
