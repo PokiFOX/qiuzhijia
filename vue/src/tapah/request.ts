@@ -19,6 +19,7 @@ import {
 	url_query_aichat_history,
 	url_query_questions,
 	url_query_dbti,
+	url_get_dbti_wxacode,
 	url_submit_dbti_appointment,
 	miniappid,
 } from "./const";
@@ -305,6 +306,20 @@ function normalizeDbtiAdvice(items: unknown): DbtiAdviceItem[] {
 	});
 }
 
+export async function RequestDbtiWxacode(envVersion = "release"): Promise<string> {
+	const response = await request<{ image: string; encoding?: string }>({
+		url: parseurl(url_get_dbti_wxacode),
+		method: "POST",
+		data: { envVersion },
+	});
+	if (response.code !== 0) {
+		throw new Error(String((response as { status?: string }).status ?? "小程序码生成失败"));
+	}
+	const image = response.data?.image;
+	if (!image) throw new Error("小程序码为空");
+	return image;
+}
+
 export async function RequestQueryDbti(): Promise<void> {
 	const response = await request<{
 		questions: DbtiQuestion[];
@@ -351,7 +366,7 @@ export interface SubmitDbtiAppointmentPayload {
 	phone: string;
 	dbtiType: string;
 	recommendedJobs: string[];
-	targetDirection: string;
+	targetDirection: string[];
 	currentStage: string;
 	difficulties: string[];
 	contactTime: string;

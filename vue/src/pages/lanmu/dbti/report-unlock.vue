@@ -57,7 +57,7 @@
 import { computed, ref } from "vue";
 import { onShow } from "@dcloudio/uni-app";
 
-import { parseimage, getWechatNavMetrics } from "../../../tapah/function";
+import { parseimage, getWechatNavMetrics, navigateBackOrMainPage } from "../../../tapah/function";
 import { dbtiQuestions } from "../../../tapah/data";
 import { RequestQueryDbti } from "../../../tapah/request";
 import { computeDbtiResult, type Choice } from "./dbtiScore";
@@ -83,7 +83,6 @@ const navBarStyle = computed(() => ({
 const navSideStyle = computed(() => {
 	const capsuleTopOffset = metrics.value.capsuleTop - metrics.value.statusBarHeight;
 	return {
-		height: `${metrics.value.capsuleHeight}px`,
 		marginTop: `${capsuleTopOffset}px`,
 	};
 });
@@ -181,7 +180,7 @@ function onSkipReport() {
 }
 
 const onBack = () => {
-	uni.navigateBack();
+	navigateBackOrMainPage();
 };
 
 onShow(() => {
@@ -234,7 +233,16 @@ onShow(() => {
 .nav-side {
 	display: flex;
 	align-items: center;
-	min-width: 64rpx;
+	min-width: 128rpx;
+}
+
+.nav-back {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 128rpx;
+	height: 128rpx;
+	box-sizing: border-box;
 }
 
 .nav-back-icon {

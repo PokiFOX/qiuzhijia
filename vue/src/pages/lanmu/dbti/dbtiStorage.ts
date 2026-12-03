@@ -5,6 +5,36 @@ export const DBTI_REPORT_PHONE_KEY = "dbti_report_phone";
 export const DBTI_REPORT_AGREED_KEY = "dbti_report_agreed";
 export const DBTI_REPORT_UNLOCK_URL = "/pages/lanmu/dbti/report-unlock";
 export const DBTI_RESULT_URL = "/pages/lanmu/dbti/result";
+export const DBTI_QR_ENTRY_PATH = "pages/entry/dbti";
+export const DBTI_QRCODE_URL = "/pages/lanmu/dbti/qrcode";
+/** 改返回逻辑时递增，vConsole 搜此串即可判断是否新包 */
+export const DBTI_UI_BUILD_TAG = "relaunch-back-4";
+/** 扫码/单页栈进入 DBTI，返回时应 reLaunch 首页而非 navigateBack */
+export const DBTI_STANDALONE_LAUNCH_KEY = "dbti_standalone_launch";
+
+export function markDbtiStandaloneLaunch(): void {
+	try {
+		uni.setStorageSync(DBTI_STANDALONE_LAUNCH_KEY, 1);
+	} catch (e) {
+		console.error("markDbtiStandaloneLaunch", e);
+	}
+}
+
+export function clearDbtiStandaloneLaunch(): void {
+	try {
+		uni.removeStorageSync(DBTI_STANDALONE_LAUNCH_KEY);
+	} catch (e) {
+		console.error("clearDbtiStandaloneLaunch", e);
+	}
+}
+
+export function isDbtiStandaloneLaunch(): boolean {
+	try {
+		return !!uni.getStorageSync(DBTI_STANDALONE_LAUNCH_KEY);
+	} catch {
+		return false;
+	}
+}
 
 /** 清除答题进度与结果，用于「重新开始测试」 */
 export function clearDbtiTestStorage(): void {

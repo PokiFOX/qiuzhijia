@@ -7,6 +7,13 @@
 			}
 		},
 		{
+			"path": "pages/entry/dbti",
+			"style": {
+				"navigationBarTitleText": "DBTI",
+				"navigationStyle": "custom"
+			}
+		},
+		{
 			"path": "pages/mainpage/mainpage",
 			"style": {
 				"navigationBarTitleText": "浦浦求职家",
@@ -174,6 +181,14 @@
 			"path": "pages/lanmu/dbti/dbti",
 			"style": {
 				"navigationBarTitleText": "DBTI职业性格测试",
+				"navigationStyle": "custom",
+				"disableScroll": false
+			}
+		},
+		{
+			"path": "pages/lanmu/dbti/qrcode",
+			"style": {
+				"navigationBarTitleText": "DBTI小程序码",
 				"navigationStyle": "custom",
 				"disableScroll": true
 			}

@@ -4,7 +4,7 @@
 
 		<view class="page-nav" :style="navBarStyle">
 			<view class="nav-side nav-side-left">
-				<view class="nav-back" :style="navSideStyle" @tap="onBack">
+				<view class="nav-back" :style="navSideStyle" @tap.stop="onBack">
 					<text class="nav-back-icon">‹</text>
 				</view>
 			</view>
@@ -12,7 +12,7 @@
 			<view class="nav-side nav-side-right"></view>
 		</view>
 
-		<scroll-view class="dbti-scroll" scroll-y enhanced :show-scrollbar="false">
+		<view class="dbti-scroll" :style="scrollPadStyle">
 			<view class="dbti-body">
 				<image class="dbti-logo" :src="parseimage('DBTI/DBTI.png')" mode="widthFix" />
 
@@ -48,7 +48,7 @@
 
 				<text class="footer-note">结果用于职业探索，不代表招聘录用结论</text>
 			</view>
-		</scroll-view>
+		</view>
 
 		<view v-if="showExplainSheet" class="explain-mask" @tap="closeExplainSheet">
 			<view class="explain-sheet" @tap.stop>
@@ -71,16 +71,20 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { onLoad, onShow } from "@dcloudio/uni-app";
 
-import { KeFu, parseimage, getWechatNavMetrics } from "../../../tapah/function";
+import { navigator, parseimage, getWechatNavMetrics, reLaunchMainPage } from "../../../tapah/function";
 import { RequestQueryDbti } from "../../../tapah/request";
 import { dbtiQuestions } from "../../../tapah/data";
 import {
 	clearDbtiTestStorage,
+	clearDbtiStandaloneLaunch,
 	DBTI_REPORT_UNLOCK_URL,
 	DBTI_RESULT_URL,
+	DBTI_UI_BUILD_TAG,
 	hasDbtiReportPhoneInStorage,
 	isDbtiTestCompletedInStorage,
+	markDbtiStandaloneLaunch,
 } from "./dbtiStorage";
 
 const featureItems = [
@@ -114,7 +118,6 @@ const navBarStyle = computed(() => ({
 const navSideStyle = computed(() => {
 	const capsuleTopOffset = metrics.value.capsuleTop - metrics.value.statusBarHeight;
 	return {
-		height: `${metrics.value.capsuleHeight}px`,
 		marginTop: `${capsuleTopOffset}px`,
 	};
 });
@@ -128,12 +131,39 @@ const navTitleStyle = computed(() => {
 	};
 });
 
+const scrollPadStyle = computed(() => ({
+	paddingTop: `${metrics.value.navBarHeight}px`,
+}));
+
+onLoad((options) => {
+	console.warn(`[dbti] BUILD=${DBTI_UI_BUILD_TAG}`);
+	const from = String(options?.from ?? "");
+	if (from === "wxcode" || getCurrentPages().length <= 1) {
+		markDbtiStandaloneLaunch();
+	}
+});
+
+onShow(() => {
+	const pages = getCurrentPages();
+	if (pages.length >= 2) {
+		const prevRoute = String(pages[pages.length - 2]?.route ?? "");
+		// 仅从首页等正常入口进入时清除扫码标记，避免误判栈深度后误走 navigateBack
+		if (prevRoute.includes("mainpage")) {
+			clearDbtiStandaloneLaunch();
+		}
+	} else {
+		markDbtiStandaloneLaunch();
+	}
+});
+
+/** DBTI 首页返回统一进主界面，避免栈深误判导致 navigateBack 失败 */
 const onBack = () => {
-	uni.navigateBack();
+	console.warn(`[dbti] onBack BUILD=${DBTI_UI_BUILD_TAG}`);
+	reLaunchMainPage();
 };
 
 const onQrTap = () => {
-	KeFu();
+	navigator("/lanmu/dbti/qrcode");
 };
 
 const showExplainSheet = ref(false);
@@ -190,9 +220,8 @@ const onStartTap = async () => {
 .dbti-page {
 	position: relative;
 	width: 100vw;
-	height: 100vh;
+	min-height: 100vh;
 	box-sizing: border-box;
-	overflow: hidden;
 	background-color: #f5f9ff;
 }
 
@@ -211,7 +240,8 @@ const onStartTap = async () => {
 	top: 0;
 	left: 0;
 	right: 0;
-	z-index: 2;
+	z-index: 100;
+	pointer-events: auto;
 	display: flex;
 	flex-direction: row;
 	align-items: flex-start;
@@ -224,7 +254,7 @@ const onStartTap = async () => {
 .nav-side {
 	display: flex;
 	align-items: center;
-	min-width: 64rpx;
+	min-width: 128rpx;
 }
 
 .nav-side-left {
@@ -239,8 +269,9 @@ const onStartTap = async () => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 64rpx;
-	padding-right: 8rpx;
+	width: 128rpx;
+	height: 128rpx;
+	box-sizing: border-box;
 }
 
 .nav-back-icon {
@@ -262,14 +293,10 @@ const onStartTap = async () => {
 }
 
 .dbti-scroll {
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
+	position: relative;
 	z-index: 1;
 	width: 100%;
-	height: 100%;
+	box-sizing: border-box;
 }
 
 .dbti-body {

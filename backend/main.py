@@ -1585,6 +1585,33 @@ async def query_dbti(req: Request):
 		"data": function.dbti_config_to_json(),
 	})
 
+@app.post("/get_dbti_wxacode")
+@app.post("/api/get_dbti_wxacode")
+async def get_dbti_wxacode(req: Request):
+	try:
+		body = await req.json()
+	except Exception:
+		body = {}
+	if not isinstance(body, dict):
+		body = {}
+	env_version = str(body.get("envVersion") or body.get("env_version") or "release").strip()
+	try:
+		raw = function.fetch_dbti_wxacode(env_version = env_version)
+	except Exception as e:
+		return JSONResponse(content = {
+			"code": -1,
+			"status": str(e),
+		})
+	return JSONResponse(content = {
+		"code": 0,
+		"status": "success",
+		"data": {
+			"encoding": "base64",
+			"image": base64.b64encode(raw).decode("ascii"),
+			"page": function.DBTI_WXACODE_PAGE,
+		},
+	})
+
 def _normalize_phone(s: str) -> Optional[str]:
 	if not s or not isinstance(s, str):
 		return None
@@ -1609,7 +1636,18 @@ async def submit_dbti_appointment(req: Request):
 			"code": -1,
 			"status": "缺少DBTI类型",
 		})
-	target_direction = str(body.get("targetDirection", "") or body.get("target_direction", "") or "").strip()
+	target_raw = body.get("targetDirection", body.get("target_direction", []))
+	if isinstance(target_raw, str):
+		s = target_raw.strip()
+		if "、" in s:
+			targets = [x.strip() for x in s.split("、") if x.strip()]
+		else:
+			targets = [x.strip() for x in s.replace("，", ",").split(",") if x.strip()]
+	elif isinstance(target_raw, list):
+		targets = [str(x).strip() for x in target_raw if str(x).strip()]
+	else:
+		targets = []
+	target_direction = "、".join(targets)
 	current_stage = str(body.get("currentStage", "") or body.get("current_stage", "") or "").strip()
 	contact_time = str(body.get("contactTime", "") or body.get("contact_time", "") or "").strip()
 	lead_level = str(body.get("leadLevel", "") or body.get("lead_level", "") or "high").strip() or "high"
@@ -1625,7 +1663,7 @@ async def submit_dbti_appointment(req: Request):
 			"code": -1,
 			"status": "请选择当前困难",
 		})
-	if not target_direction:
+	if len(targets) == 0:
 		return JSONResponse(content = {
 			"code": -1,
 			"status": "请选择目标方向",

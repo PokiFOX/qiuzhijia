@@ -184,8 +184,8 @@
 							v-for="t in appointmentTargetOptions"
 							:key="t"
 							class="appt-chip"
-							:class="{ 'appt-chip-on': appointmentTarget === t }"
-							@tap="appointmentTarget = t"
+							:class="{ 'appt-chip-on': targetSelected(t) }"
+							@tap="toggleTarget(t)"
 						>
 							<text class="appt-chip-text">{{ t }}</text>
 						</view>
@@ -278,7 +278,13 @@ import { computed, ref } from "vue";
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 
 import { dbtiJobs, dbtiQuestions, dbtiResults } from "../../../tapah/data";
-import { parseimage, parseDbtiJobAvatar, parseDbtiResultHero, getWechatNavMetrics } from "../../../tapah/function";
+import {
+	parseimage,
+	parseDbtiJobAvatar,
+	parseDbtiResultHero,
+	getWechatNavMetrics,
+	navigateBackOrMainPage,
+} from "../../../tapah/function";
 import { RequestQueryDbti, RequestSubmitDbtiAppointment } from "../../../tapah/request";
 import type { DbtiJob, DbtiResult } from "../../../tapah/class";
 
@@ -301,7 +307,6 @@ const navBarStyle = computed(() => ({
 const navSideStyle = computed(() => {
 	const capsuleTopOffset = metrics.value.capsuleTop - metrics.value.statusBarHeight;
 	return {
-		height: `${metrics.value.capsuleHeight}px`,
 		marginTop: `${capsuleTopOffset}px`,
 	};
 });
@@ -462,12 +467,20 @@ function closeAppointmentSuccess() {
 }
 
 /** 与 PRD 3.6 一致；设计稿 ×2 → rpx */
-const appointmentTargetOptions = ["央企国企", "银行", "券商投行", "基金资管", "暂不确定"] as const;
+const appointmentTargetOptions = [
+	"央企国企",
+	"银行",
+	"券商投行",
+	"基金资管",
+	"互联网大厂",
+	"外企咨询",
+	"暂不确定",
+] as const;
 const appointmentStageOptions = ["本科在读", "研究生在读", "已毕业"] as const;
 const appointmentDifficultyOptions = ["选定岗位", "简历实习", "网申投递", "笔试", "面试", "整体规划"] as const;
 const appointmentTimeOptions = ["工作日白天", "工作日晚上", "周末", "均可"] as const;
 
-const appointmentTarget = ref<string>("");
+const appointmentTargets = ref<string[]>([]);
 const appointmentStage = ref<string>("");
 const appointmentDifficulties = ref<string[]>([]);
 const appointmentTime = ref<string>("");
@@ -478,6 +491,18 @@ function onAppointment() {
 
 function closeAppointmentModal() {
 	showAppointmentModal.value = false;
+}
+
+function targetSelected(t: string): boolean {
+	return appointmentTargets.value.includes(t);
+}
+
+function toggleTarget(t: string) {
+	const arr = [...appointmentTargets.value];
+	const i = arr.indexOf(t);
+	if (i >= 0) arr.splice(i, 1);
+	else arr.push(t);
+	appointmentTargets.value = arr;
 }
 
 function difficultySelected(t: string): boolean {
@@ -493,7 +518,7 @@ function toggleDifficulty(t: string) {
 }
 
 async function submitAppointment() {
-	if (!appointmentTarget.value) {
+	if (appointmentTargets.value.length === 0) {
 		uni.showToast({ title: "请选择目标方向", icon: "none" });
 		return;
 	}
@@ -526,7 +551,7 @@ async function submitAppointment() {
 			phone: digits,
 			dbtiType: typeCode.value || "",
 			recommendedJobs: jobs,
-			targetDirection: appointmentTarget.value,
+			targetDirection: [...appointmentTargets.value],
 			currentStage: appointmentStage.value,
 			difficulties: [...appointmentDifficulties.value],
 			contactTime: appointmentTime.value,
@@ -541,7 +566,7 @@ async function submitAppointment() {
 		{ label: "手机号", value: maskPhone(phoneRaw) },
 		{ label: "DBTI类型", value: typeCode.value || "—" },
 		{ label: "推荐岗位", value: jobs.length ? jobs.join("、") : "—" },
-		{ label: "目标方向", value: appointmentTarget.value },
+		{ label: "目标方向", value: appointmentTargets.value.join("、") },
 		{ label: "当前阶段", value: appointmentStage.value },
 		{ label: "当前困难", value: appointmentDifficulties.value.join("、") },
 		{ label: "联系时间", value: appointmentTime.value },
@@ -555,7 +580,7 @@ function onDownload() {
 }
 
 const onBack = () => {
-	uni.navigateBack();
+	navigateBackOrMainPage();
 };
 
 onLoad(async () => {
@@ -621,7 +646,16 @@ onLoad(async () => {
 .nav-side {
 	display: flex;
 	align-items: center;
-	min-width: 64rpx;
+	min-width: 128rpx;
+}
+
+.nav-back {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 128rpx;
+	height: 128rpx;
+	box-sizing: border-box;
 }
 
 .nav-back-icon {

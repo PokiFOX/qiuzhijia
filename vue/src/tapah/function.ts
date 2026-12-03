@@ -1,3 +1,7 @@
+import {
+	clearDbtiStandaloneLaunch,
+	isDbtiStandaloneLaunch,
+} from "../pages/lanmu/dbti/dbtiStorage";
 import { url_mpid } from "./const";
 import { urlheader, backendHost, backendPort } from "./reserved";
 import { SceneID, EventType } from "./enum";
@@ -92,9 +96,12 @@ export function navigator(url: string, args?: Record<string, any>) {
 	let full = url;
 	if (!full.startsWith("/pages/")) {
 		const name = full.startsWith("/") ? full.substring(1) : full;
-		const parts = name.split("/");
-		const lastPart = parts[parts.length - 1];
-		full = `/pages/${name}/${lastPart}`;
+		const parts = name.split("/").filter(Boolean);
+		const lastPart = parts[parts.length - 1] ?? "";
+		const prevPart = parts.length >= 2 ? parts[parts.length - 2] : "";
+		// 多数栏目为 pages/foo/bar/bar；DBTI 等多页目录为 pages/foo/bar/baz（不再重复末段）
+		const repeatLeaf = parts.length <= 2 || lastPart === prevPart;
+		full = repeatLeaf ? `/pages/${name}/${lastPart}` : `/pages/${name}`;
 	}
 	if (args && Object.keys(args).length > 0) {
 		const query = Object.entries(args)
@@ -104,6 +111,63 @@ export function navigator(url: string, args?: Record<string, any>) {
 	}
 	uni.navigateTo({
 		url: full,
+	});
+}
+
+/** 扫码落地页；返回时不应 navigateBack 到该页（会再次 redirect） */
+export const DBTI_WX_SCAN_ENTRY = "pages/entry/dbti";
+
+const MAIN_PAGE_PATH = "/pages/mainpage/mainpage";
+
+function currentPageRoute(page: { route?: string } | undefined): string {
+	return page?.route ?? "";
+}
+
+export function reLaunchMainPage(mainPath = MAIN_PAGE_PATH): void {
+	clearDbtiStandaloneLaunch();
+	uni.reLaunch({
+		url: mainPath,
+		fail(err) {
+			console.error("reLaunchMainPage failed:", err);
+			uni.showToast({ title: "无法返回首页", icon: "none" });
+		},
+	});
+}
+
+function wechatPageStackDepth(): number {
+	try {
+		// @ts-ignore 与微信实际返回能力一致，避免 getCurrentPages 多报一层
+		if (typeof wx !== "undefined" && typeof wx.getCurrentPages === "function") {
+			// @ts-ignore
+			return wx.getCurrentPages().length;
+		}
+	} catch {
+		/* fall through */
+	}
+	return getCurrentPages().length;
+}
+
+/** 无上一页时回到小程序首页（如扫码直进 DBTI） */
+export function navigateBackOrMainPage(mainPath = MAIN_PAGE_PATH) {
+	if (isDbtiStandaloneLaunch()) {
+		reLaunchMainPage(mainPath);
+		return;
+	}
+	const depth = wechatPageStackDepth();
+	if (depth <= 1) {
+		reLaunchMainPage(mainPath);
+		return;
+	}
+	const pages = getCurrentPages();
+	const prevRoute = currentPageRoute(pages[pages.length - 2]);
+	if (prevRoute === DBTI_WX_SCAN_ENTRY) {
+		reLaunchMainPage(mainPath);
+		return;
+	}
+	uni.navigateBack({
+		fail() {
+			reLaunchMainPage(mainPath);
+		},
 	});
 }
 

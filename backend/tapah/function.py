@@ -12,6 +12,7 @@ from tapah import reserved
 from tapah.struct import MySQLPool, Zone, Sector, Level, Field, Question, Article, Enterprise, Case, User, DbtiQuestion, DbtiResult, DbtiJob
 
 DBTI_XLSX_FILENAME = "DBTI.xlsx"
+DBTI_WXACODE_PAGE = "pages/entry/dbti"
 DBTI_SHEET_QUESTIONS = "问题"
 DBTI_SHEET_RESULTS = "结果"
 DBTI_SHEET_JOBS = "岗位"
@@ -128,6 +129,41 @@ def dbti_config_to_json() -> dict:
 		"results": [r.to_dict() for r in data.dbti_results],
 		"jobs": [j.to_dict() for j in data.dbti_jobs],
 	}
+
+def wechat_mini_credentials():
+	return data.appid, data.appsecret
+
+def wechat_access_token():
+	appid, secret = wechat_mini_credentials()
+	resp = requests.get(
+		"https://api.weixin.qq.com/cgi-bin/token",
+		params = {"appid": appid, "secret": secret, "grant_type": "client_credential"},
+		timeout = 15,
+	)
+	payload = resp.json()
+	token = payload.get("access_token")
+	if not token:
+		raise ValueError(payload.get("errmsg", "获取 access_token 失败"))
+	return token
+
+def fetch_dbti_wxacode(env_version: str = "release", scene: str = "dbti") -> bytes:
+	if env_version not in ("release", "trial", "develop"):
+		env_version = "release"
+	token = wechat_access_token()
+	url = f"https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token={token}"
+	body = {
+		"page": DBTI_WXACODE_PAGE,
+		"scene": (scene or "dbti")[:32],
+		"check_path": False,
+		"env_version": env_version,
+		"width": 430,
+	}
+	resp = requests.post(url, json = body, timeout = 30)
+	content_type = (resp.headers.get("Content-Type") or "").lower()
+	if "json" in content_type or resp.content[:1] == b"{":
+		err = resp.json()
+		raise ValueError(err.get("errmsg", "微信生成小程序码失败"))
+	return resp.content
 
 def keep_mysql_alive():
 	while True:

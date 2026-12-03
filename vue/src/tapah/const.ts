@@ -18,6 +18,9 @@ export const url_query_chatai_chat = "chatai_chat";
 export const url_query_aichat_history = "aichat_history";
 export const url_query_questions = "query_questions";
 export const url_query_dbti = "query_dbti";
+export const url_get_dbti_wxacode = "get_dbti_wxacode";
+/** 小程序码扫码落地页（须与后端 DBTI_WXACODE_PAGE 一致） */
+export const DBTI_WXACODE_ENTRY = "pages/entry/dbti";
 export const url_submit_dbti_appointment = "submit_dbti_appointment";
 export const url_boardcast = "https://m.tapahtech.com";
 export const url_mpid = "wx320a7a97e2f254e2";
